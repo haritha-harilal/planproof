@@ -1,5 +1,3 @@
-import OpenAI from "openai";
-import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import { extraction, sentences, verify } from "../../../lib/extraction";
 
@@ -28,21 +26,30 @@ export async function POST(request: Request) {
   if (Number(request.headers.get("content-length")) > 80000) return reply({error:"Shorten the text."},413);
   const input = requestSchema.safeParse(await request.json().catch(() => null));
   if (!input.success) return reply({error:"Select up to 12,000 characters and confirm sharing."},400);
-  const key = process.env.OPENAI_API_KEY;
+  const key = process.env.GEMINI_API_KEY?.trim();
   if (!key) return reply({error:"AI is not configured. Use manual review or load the sample."},503);
   const {text} = input.data;
   try {
-    const client = new OpenAI({apiKey:key,timeout:30000,maxRetries:0,logLevel:"off",baseURL:"https://api.openai.com/v1"});
-    const result = await client.responses.parse({
-      model:process.env.OPENAI_MODEL || "gpt-4.1-mini",
-      store:false,
-      instructions,
-      input:JSON.stringify(sentences(text).map(({source,quote}) => ({source,quote}))),
-      text:{format:zodTextFormat(extraction,"plan_updates")},
-      max_output_tokens:4000,
-    }, {signal:request.signal});
-    if (result.status !== "completed" || !result.output_parsed) throw Error("Incomplete");
-    return reply({plans:verify(text,result.output_parsed)});
+    const schema = z.toJSONSchema(extraction);
+    delete schema.$schema;
+    const content = JSON.stringify(sentences(text).map(({source,quote}) => ({source,quote})));
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
+      method:"POST", redirect:"error", cache:"no-store",
+      headers:{"Content-Type":"application/json","x-goog-api-key":key},
+      signal:AbortSignal.any([request.signal,AbortSignal.timeout(30000)]),
+      body:JSON.stringify({
+        systemInstruction:{parts:[{text:instructions}]},
+        contents:[{role:"user",parts:[{text:content}]}],
+        generationConfig:{responseMimeType:"application/json",responseJsonSchema:schema,maxOutputTokens:4096},
+      }),
+    });
+    if (response.status === 429) return reply({error:"Gemini quota reached. Review manually or try later."},429);
+    if (!response.ok) throw Error("Unavailable");
+    const candidate = (await response.json()).candidates?.[0];
+    if (candidate?.finishReason !== "STOP") throw Error("Incomplete");
+    const output = z.array(z.object({text:z.string(),thought:z.boolean().optional()}))
+      .parse(candidate.content.parts).filter(p => !p.thought).map(p => p.text).join("");
+    return reply({plans:verify(text,JSON.parse(output))});
   } catch {
     return reply({error:"Could not verify the plan. Try a shorter selection or review manually."},502);
   }

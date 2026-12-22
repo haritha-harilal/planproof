@@ -14,9 +14,11 @@ For production checks, run `npm run lint`, `npm run typecheck` and `npm run buil
 
 ## Optional local AI setup
 
-Use a private, ignored `.env.local` file in the repository root. Set `OPENAI_API_KEY` there and restart the local server. Never use a public environment variable for a key. The optional `OPENAI_MODEL` setting overrides `gpt-4.1-mini` and must support [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs). Live requests may incur charges.
+Use a Gemini API project with billing disabled. Check the [free tier and quotas](https://ai.google.dev/gemini-api/docs/pricing) first. PlanProof cannot check the key's billing tier. The server calls [Gemini 3.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite) using the [generateContent REST API](https://ai.google.dev/api/generate-content). There is no automatic retry or model fallback.
 
-Choose **Review plan** to stay in the browser. **Choose text for AI** opens an editable copy. Remove sensitive details before pressing **Send to OpenAI**. Only that copy (up to 12,000 characters) is segmented and sent for analysis. The optional event label stays local. The server sets `store: false` and does not persist chat text. Check every source before confirming. Exact wording alone cannot verify a model's interpretation.
+In the project root, use the ignored `.env.local` file. If absent, copy the blank `.env.example` once. Paste the key after `GEMINI_API_KEY=`, save and restart the server. Never put it in a public variable, a screenshot, a chat or a committed file.
+
+Choose **Review plan** to stay in the browser. **Choose text for AI** opens an editable copy. Use only fictional, non-sensitive material. Under [Google's unpaid service terms](https://ai.google.dev/gemini-api/terms), inputs and responses may be reviewed by people and used for product improvement. **Send to Gemini** submits only the edited copy (up to 12,000 characters) as numbered sentences. The optional event label stays local. PlanProof does not persist chat text. Verify each interpretation before confirming.
 
 Run `npm test` for synthetic unit and route tests. Browser tests mock analysis. No API key is needed for tests. Keep this preview local until access controls, rate limits and a spending policy are in place.
 

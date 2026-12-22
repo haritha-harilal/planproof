@@ -25,3 +25,9 @@ The user approved publishing the landing implementation. GitHub main was verifie
 Codex added a consent screen, server-only Responses API route, Zod schema, source validation, review choices and cancellation handling. Codex model unavailable. The configured API default is gpt-4.1-mini. No live model was run.
 
 Fourteen Vitest cases passed with fictional inputs and mocked SDK transport. Six Playwright flows passed with intercepted AI requests, including redaction, uncertainty resolution, retry, no event and cancellation. Lint, TypeScript and the production build passed. The running local server rejected missing consent. Real model accuracy, latency, cost and clipboard permissions remain untested.
+
+## Gemini integration
+
+The user selected Gemini for local AI review. Codex replaced the previous provider with server-only Gemini 3.5 Flash-Lite REST requests, added an editable consent step with a free-tier privacy warning and retained the local fallback. Codex model unavailable. No live model was called.
+
+Sixteen synthetic Vitest tests and six Playwright flows passed using mocked responses. Lint, type checking and production build passed. The local preview returned HTTP 200. The private environment file was ignored and untracked. Key validity, project billing tier, live model availability and accuracy remain unverified.

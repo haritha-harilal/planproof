@@ -46,18 +46,20 @@ function request(body:unknown) {
   return new Request("http://localhost/api/analyze",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
 }
 function mockApi(output:unknown) {
-  vi.stubEnv("OPENAI_API_KEY","fictional-test-only");
+  vi.stubEnv("GEMINI_API_KEY","fictional-test-only");
   const mock = vi.fn(async (_url:unknown, init:RequestInit) => {
     const sent = JSON.parse(String(init.body));
-    expect(sent.store).toBe(false);
-    expect(sent.text.format.type).toBe("json_schema");
-    return Response.json({status:"completed",output:[{type:"message",role:"assistant",
-      content:[{type:"output_text",text:JSON.stringify(output),annotations:[]}]}]});
+    expect(_url).toBe("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent");
+    expect(init.headers).toMatchObject({"x-goog-api-key":"fictional-test-only"});
+    expect(JSON.stringify(sent)).not.toContain("fictional-test-only");
+    expect(sent.generationConfig.responseMimeType).toBe("application/json");
+    expect(sent.generationConfig.responseJsonSchema.properties.events.type).toBe("array");
+    return Response.json({candidates:[{finishReason:"STOP",content:{parts:[{text:JSON.stringify(output)}]}}]});
   });
   vi.stubGlobal("fetch",mock);
   return mock;
 }
-it("runs the SDK with mocked transport and verified evidence",async () => {
+it("runs Gemini with mocked transport and verified evidence",async () => {
   const mock = mockApi(data);
   const res = await POST(request({text,consent:true}));
   expect(mock).toHaveBeenCalledTimes(1);
@@ -72,7 +74,7 @@ it("never submits without consent or with oversized input", async () => {
 });
 it("handles missing configuration without network requests",async () => {
   const mock = mockApi(data);
-  vi.stubEnv("OPENAI_API_KEY","");
+  vi.stubEnv("GEMINI_API_KEY","");
   expect((await POST(request({text,consent:true}))).status).toBe(503);
   expect(mock).not.toHaveBeenCalled();
 });
@@ -81,4 +83,16 @@ it("rejects fabricated evidence without echoing private text",async () => {
   const res = await POST(request({text,consent:true}));
   expect(res.status).toBe(502);
   expect(await res.text()).not.toContain("Room 204");
+});
+it("does not retry quota errors or expose provider details",async () => {
+  const mock = mockApi(data);
+  mock.mockResolvedValueOnce(Response.json({error:"provider detail"},{status:429}));
+  const response = await POST(request({text,consent:true}));
+  expect(response.status).toBe(429);
+  expect(mock).toHaveBeenCalledTimes(1);
+  expect(await response.text()).not.toContain("provider detail");
+});
+it("rejects blocked or incomplete content",async () => {
+  mockApi(data).mockResolvedValueOnce(Response.json({candidates:[{finishReason:"SAFETY"}]}));
+  expect((await POST(request({text,consent:true}))).status).toBe(502);
 });

@@ -2,8 +2,8 @@
 
 Use Next.js, TypeScript and Tailwind on Vercel. No database is planned.
 
-1. The browser reads pasted or typed messages, a sample or a local .txt file. Check size and type before submitting. Explain that submitted text goes to the server and OpenAI.
-2. A Next.js server route validates the input and requests structured extraction from OpenAI. Keep credentials on the server and avoid logging message bodies. Validate the result with Zod.
+1. The browser reads pasted or typed messages, a sample or a local .txt file. Manual review stays local. Before optional AI analysis, show an editable preview, the free-tier data-use warning and an explicit send action.
+2. A Next.js server route validates consent and input length. It sends numbered sentences to Gemini 3.5 Flash-Lite with a JSON schema and a server-only API key in the request header. Validate the result with Zod. Do not log chat content, credentials or raw provider errors.
 3. For each event and proposed field, require a message identifier, exact sentence and source offsets. Compare the original text slice with the quote. Reject mismatches. A matching quote alone cannot establish meaning, so flag uncertain interpretations for review.
 4. Group updates by event. Preserve unchanged fields and ignore repeated messages. Use reliable chronology to supersede older details. Ask the user when ordering or meaning is unclear. Keep manual choices separate from source evidence.
 5. Keep the draft in memory. After confirmation, generate calendar data locally using the reviewed date, time zone and duration. Offer a copied summary. Do not automatically edit calendars.

@@ -20,8 +20,9 @@ test("upload, redact before sending, resolve and confirm",async ({page}) => {
   await page.locator("input[type=file]").setInputFiles({name:"demo.txt",mimeType:"text/plain",buffer:Buffer.from("Remove me. "+text)});
   await page.getByText("Choose text for AI").click();
   await page.getByLabel("Text to send").fill(text);
+  await expect(page.getByText(/Use fictional, non-sensitive text only/)).toBeVisible();
   expect(requests).toHaveLength(0);
-  await page.getByText("Send to OpenAI",{exact:true}).click();
+  await page.getByText("Send to Gemini",{exact:true}).click();
   const confirm = page.getByText("Confirm summary");
   await expect(confirm).toBeDisabled();
   expect(requests).toEqual([{text,consent:true}]);
@@ -45,12 +46,12 @@ test("error, retry, no event and cancellation",async ({page}) => {
   await page.getByText("Try live demo").click();
   await page.locator("#chat").fill(quote);
   await page.getByText("Choose text for AI").click();
-  await page.getByText("Send to OpenAI",{exact:true}).click();
-  await page.getByText("Retry send to OpenAI").click();
+  await page.getByText("Send to Gemini",{exact:true}).click();
+  await page.getByText("Retry send to Gemini").click();
   await expect(page.getByText(/No event found/)).toBeVisible();
   await page.getByText("Back to input").click();
   await page.getByText("Choose text for AI").click();
-  await page.getByText("Send to OpenAI",{exact:true}).click();
+  await page.getByText("Send to Gemini",{exact:true}).click();
   await expect(page.getByText(/Cancellation detected/)).toBeVisible();
   await expect(page.getByText("Confirm summary")).toHaveCount(0);
 });

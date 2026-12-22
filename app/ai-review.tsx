@@ -41,13 +41,17 @@ export default function AiReview({ text, back }: Props) {
             setDraft(e.target.value); setError("");
           }}/>
         </label>
-        <p>Remove names and private details. Only the text above goes to the PlanProof server and OpenAI when you choose Send. Your original draft stays here. AI can make mistakes.</p>
+        <p>Only the edited text above goes to the PlanProof server and Google Gemini when you choose Send. Your original draft stays here. Check AI suggestions against the source.</p>
+        <aside className="mt-3 rounded bg-amber-100 p-3 text-sm">
+          <strong>Use fictional, non-sensitive text only.</strong> On the free tier, Google may use inputs and responses to improve its products, and human reviewers may read them. Never send private chats or secrets. Use a project with billing disabled.
+          {" "}<a className="link" href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">Google terms</a>
+        </aside>
         <p className="my-3 text-sm">{draft.length.toLocaleString("en-US")} / 12,000 characters</p>
         <p role="status">{busy ? "Checking your plan…" : error}</p>
         <div className="footer">
           <button onClick={back}>{busy ? "Stop waiting" : "Back to input"}</button>
           <button className="primary" disabled={busy || !draft.trim() || draft.length>12000} onClick={send}>
-            {error ? "Retry send to OpenAI" : "Send to OpenAI"}
+            {error ? "Retry send to Gemini" : "Send to Gemini"}
           </button>
         </div>
       </> : <>
