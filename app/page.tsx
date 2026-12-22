@@ -76,8 +76,8 @@ export default function Home() {
     <dialog ref={info} aria-labelledby="title">
       <button aria-label="Close" className="float-right" onClick={() => info.current?.close()}><X/></button>
       <h2 id="title">{privacy ? "Privacy" : "How it works"}</h2>
-      {privacy ? <p>This preview reads text in this browser tab. It does not send your chat to a server or save it to a database. Remove private details first. Returning home clears the draft.</p> :
-        <ol className="list-decimal pl-5"><li>Paste text, choose a .txt file or try the sample.</li><li>Check the original lines. The demo compares the fictional workshop updates. Other chats use manual review.</li><li>Confirm the details and copy your summary.</li></ol>}
+      {privacy ? <p>Manual review and the sample run in this tab. Optional AI analysis sends only the text you approve to the PlanProof server and OpenAI. Remove private details first. PlanProof does not save chats to a database. Returning home clears the draft.</p> :
+        <ol className="list-decimal pl-5"><li>Paste text, choose a .txt file or try the sample.</li><li>Review locally or choose text to send to OpenAI. Check each proposed detail against the original sentences.</li><li>Resolve uncertainty, confirm the details and copy your summary.</li></ol>}
     </dialog>
   </div>;
 }

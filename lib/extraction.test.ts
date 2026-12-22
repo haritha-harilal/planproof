@@ -1,0 +1,84 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { POST } from "../app/api/analyze/route";
+import { sentences, verify } from "./extraction";
+
+const text = "Friday at 4 PM in Room 204. Moved to 5 PM. Maybe Room 302?\nFriday at 4 PM in Room 204.";
+const sources = sentences(text);
+function claim(field:string,value:string,source:number,kind="confirmed") {
+  return {field,value,source,kind,quote:sources[source-1]?.quote};
+}
+const claims = [claim("Date","Friday",1),claim("Time","4 PM",1),claim("Location","Room 204",1),
+  claim("Time","5 PM",2),claim("Location","Room 302",3),claim("Time","4 PM",4)];
+const data = {events:[{claims}]};
+const plan = verify(text,data)[0];
+
+it("retains the date and ignores a repeated original message",() => {
+  expect(plan[0].current?.value).toBe("Friday");
+  expect(plan[1].current?.value).toBe("5 PM");
+  expect(plan[1].history).toHaveLength(2);
+});
+it("leaves uncertain locations unresolved and preserves confirmed details",() => {
+  expect(plan[2].pending).toBe(true);
+  expect(plan[2].current?.value).toBe("Room 204");
+});
+it("returns exact offsets for every quote",() => {
+  for (const field of plan) for (const f of field.history) expect(text.slice(f.start,f.end)).toBe(f.quote);
+});
+it("keeps conflicting replacements pending",() => {
+  const conflict = [claims[1],claim("Time","5 PM",2,"conflict")];
+  expect(verify(text,{events:[{claims:conflict}]})[0][0]).toMatchObject({pending:true,current:{value:"4 PM"}});
+});
+it.each([{...claims[0],source:9},{...claims[0],value:"Tuesday"},{...claims[0],quote:"Friday"},{...claims[0],field:"unknown"}])("rejects unsupported claims",bad => {
+  expect(() => verify(text,{events:[{claims:[bad]}]})).toThrow();
+});
+it("allows no event and separates multiple plans",() => {
+  expect(verify(text,{events:[]})).toEqual([]);
+  expect(verify(text,{events:[{claims:[claims[0]]},{claims:[claims[3]]}]})).toHaveLength(2);
+});
+it("keeps cancellations linked to the source",() => {
+  const quote = "Workshop cancelled.";
+  const event = {claims:[{field:"Cancellation",value:"cancelled",source:1,quote,kind:"confirmed"}]};
+  expect(verify(quote,{events:[event]})[0][0].current?.quote).toBe(quote);
+});
+
+afterEach(() => {vi.unstubAllEnvs();vi.unstubAllGlobals();});
+function request(body:unknown) {
+  return new Request("http://localhost/api/analyze",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+}
+function mockApi(output:unknown) {
+  vi.stubEnv("OPENAI_API_KEY","fictional-test-only");
+  const mock = vi.fn(async (_url:unknown, init:RequestInit) => {
+    const sent = JSON.parse(String(init.body));
+    expect(sent.store).toBe(false);
+    expect(sent.text.format.type).toBe("json_schema");
+    return Response.json({status:"completed",output:[{type:"message",role:"assistant",
+      content:[{type:"output_text",text:JSON.stringify(output),annotations:[]}]}]});
+  });
+  vi.stubGlobal("fetch",mock);
+  return mock;
+}
+it("runs the SDK with mocked transport and verified evidence",async () => {
+  const mock = mockApi(data);
+  const res = await POST(request({text,consent:true}));
+  expect(mock).toHaveBeenCalledTimes(1);
+  expect(await res.json()).toEqual({plans:[plan]});
+});
+it("never submits without consent or with oversized input", async () => {
+  const mock = mockApi(data);
+  for (const body of [{text},{text,consent:false},{text:"x".repeat(12001),consent:true}]) {
+    expect((await POST(request(body))).status).toBe(400);
+  }
+  expect(mock).not.toHaveBeenCalled();
+});
+it("handles missing configuration without network requests",async () => {
+  const mock = mockApi(data);
+  vi.stubEnv("OPENAI_API_KEY","");
+  expect((await POST(request({text,consent:true}))).status).toBe(503);
+  expect(mock).not.toHaveBeenCalled();
+});
+it("rejects fabricated evidence without echoing private text",async () => {
+  mockApi({events:[{claims:[claim("Time","6 PM",1)]}]});
+  const res = await POST(request({text,consent:true}));
+  expect(res.status).toBe(502);
+  expect(await res.text()).not.toContain("Room 204");
+});

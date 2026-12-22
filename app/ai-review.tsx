@@ -1,0 +1,121 @@
+import { useEffect, useRef, useState } from "react";
+import type { Plan } from "../lib/extraction";
+
+type Props = { text: string; back: () => void };
+
+export default function AiReview({ text, back }: Props) {
+  const [draft,setDraft] = useState(text);
+  const [plans,setPlans] = useState<Plan[]>();
+  const [index,setIndex] = useState(0);
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState("");
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => controller.current?.abort(), []);
+
+  async function send() {
+    setError("");
+    setBusy(true);
+    const request = new AbortController();
+    controller.current = request;
+    try {
+      const response = await fetch("/api/analyze", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({text:draft,consent:true}),signal:request.signal,
+      });
+      const result = await response.json();
+      if (!response.ok) setError(result.error || "Analysis unavailable.");
+      else setPlans(result.plans);
+    } catch {
+      setError("Connection interrupted. Retry or review manually.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <main className="flow glow">
+    <h1 tabIndex={-1}>{plans ? "Review changes" : "Choose what to share"}</h1>
+    <section className="panel form">
+      {!plans ? <>
+        <label>Text to send
+          <textarea rows={7} disabled={busy} value={draft} onChange={e => {
+            setDraft(e.target.value); setError("");
+          }}/>
+        </label>
+        <p>Remove names and private details. Only the text above goes to the PlanProof server and OpenAI when you choose Send. Your original draft stays here. AI can make mistakes.</p>
+        <p className="my-3 text-sm">{draft.length.toLocaleString("en-US")} / 12,000 characters</p>
+        <p role="status">{busy ? "Checking your plan…" : error}</p>
+        <div className="footer">
+          <button onClick={back}>{busy ? "Stop waiting" : "Back to input"}</button>
+          <button className="primary" disabled={busy || !draft.trim() || draft.length>12000} onClick={send}>
+            {error ? "Retry send to OpenAI" : "Send to OpenAI"}
+          </button>
+        </div>
+      </> : <>
+        <button className="link mb-4" onClick={back}>Back to input</button>
+        {!plans.length ? <p role="status">No event found. Include the original plan and its updates.</p> : <>
+          {plans.length>1 && <label>Choose an event
+            <select className="block p-2 border rounded w-full mb-4" value={index} onChange={e => setIndex(Number(e.target.value))}>
+              {plans.map((p,i) => <option value={i} key={i}>{i+1}. {p.find(f => f.field==="Event")?.current?.value || p[0].history[0].quote}</option>)}
+            </select>
+          </label>}
+          <Review key={index} plan={plans[index]} text={draft}/>
+        </>}
+      </>}
+    </section>
+  </main>;
+}
+
+function Review({ plan,text }: { plan:Plan; text:string }) {
+  const [choices,setChoices] = useState<Record<string,number>>({});
+  const [done,setDone] = useState(false);
+  const [notice,setNotice] = useState("");
+  const cancelled = plan.find(f => f.field==="Cancellation");
+  const blocked = plan.some(f => f.pending && choices[f.field] === undefined);
+  const summary = plan.flatMap(f => {
+    const choice = choices[f.field];
+    if (choice === -1) return [];
+    const fact = choice === undefined ? f.current : f.history[choice];
+    return fact ? [f.field + ": " + fact.value + (choice !== undefined ? " (your choice)" : "")] : [];
+  }).join("\n");
+
+  if (done) return <>
+    <h2>Summary confirmed</h2>
+    <p className="whitespace-pre-wrap my-4">{summary}</p>
+    <div className="footer">
+      <button onClick={() => {setDone(false);setNotice("");}}>Back to review</button>
+      <button className="primary" onClick={async () => {
+        try { await navigator.clipboard.writeText(summary); setNotice("Copied."); }
+        catch { setNotice("Select the summary to copy it manually."); }
+      }}>Copy summary</button>
+    </div>
+    <p role="status">{notice}</p>
+  </>;
+  return <>
+    {cancelled && <p role="alert" className="rounded bg-amber-100 p-3">Cancellation detected. Check the original wording before acting. Confirmation is disabled.</p>}
+    <p>Check each value against its source. Only details shown here will be included.</p>
+    {plan.map(({field,current,pending,history}) => {
+      const previous = history.filter(h => h.kind === "confirmed" && h.source !== current?.source).at(-1);
+      return <fieldset key={field} className="border-t border-gray-200 pt-2 mt-5">
+        <legend>{field}</legend>
+        {previous && previous.value !== current?.value && <s className="mr-3 text-gray-500">{previous.value}</s>}
+        <strong>{current?.value || "No confirmed value"}</strong>
+        {pending && <p className="bg-amber-100 p-2 rounded my-2">Uncertain or conflicting update. Check the options below.</p>}
+        {history.map((fact,i) => <div key={i} className="my-2">
+          {!cancelled && <label className="flex items-center gap-2">
+            <input className="!w-auto" type="radio" name={field} checked={choices[field]===undefined ? !pending && fact.source===current?.source && fact.value===current.value && fact.kind==="confirmed" : choices[field]===i}
+              onChange={() => setChoices({...choices,[field]:i})}/>
+            {fact.value} ({fact.kind})
+          </label>}
+          <details><summary className="link cursor-pointer">View source {fact.source}</summary>
+            <blockquote className="whitespace-pre-wrap p-3 bg-violet-50">{text.slice(fact.start,fact.end)}</blockquote>
+          </details>
+        </div>)}
+        {!cancelled && <label className="flex items-center gap-2"><input type="radio" className="!w-auto" name={field} checked={choices[field]===-1} onChange={() => setChoices({...choices,[field]:-1})}/>Leave out</label>}
+      </fieldset>;
+    })}
+    {!cancelled && <div className="footer">
+      <span>{blocked ? "Resolve highlighted details first." : "Review before confirming."}</span>
+      <button className="primary" disabled={blocked || !summary} onClick={() => setDone(true)}>Confirm summary</button>
+    </div>}
+  </>;
+}

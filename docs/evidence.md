@@ -17,3 +17,11 @@ For each stage record the date, task, actual model if verified, Codex contributi
 Codex implemented the approved Option D landing and conversation input using Next.js App Router, TypeScript and Tailwind. Model name unavailable. The sample comparison is fixed and other messages require manual selection. AI extraction and calendar export remain planned.
 
 Lint, type checking and production build passed. Playwright in Edge passed at 1440, 960, 390 and 320 pixels for source focus, privacy, sample review, file validation and manual confirmation. The mobile sample area was enlarged after screenshot review. Clipboard permissions were not tested.
+
+## Optional AI review
+
+The user approved publishing the landing implementation. GitHub main was verified at 74e7bdc before local AI work.
+
+Codex added a consent screen, server-only Responses API route, Zod schema, source validation, review choices and cancellation handling. Codex model unavailable. The configured API default is gpt-4.1-mini. No live model was run.
+
+Fourteen Vitest cases passed with fictional inputs and mocked SDK transport. Six Playwright flows passed with intercepted AI requests, including redaction, uncertainty resolution, retry, no event and cancellation. Lint, TypeScript and the production build passed. The running local server rejected missing consent. Real model accuracy, latency, cost and clipboard permissions remain untested.

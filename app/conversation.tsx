@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import AiReview from "./ai-review";
 import { ArrowRight, CloudUpload, MessageSquare, ShieldCheck, Upload } from "lucide-react";
 
 const sample = "Maya: Friday workshop, 4 PM in Room 204.\nLeo: Should we bring ID?\nMaya: Yes. Moved to 5 PM. Room 302 confirmed.";
@@ -9,6 +10,7 @@ export default function Conversation({ demo }: { demo: boolean }) {
   const [text, setText] = useState(demo ? sample : "");
   const [event, setEvent] = useState("");
   const [upload, setUpload] = useState(false);
+  const [ai,setAi] = useState(false);
   const [step, setStep] = useState(0);
   const [notice, setNotice] = useState("");
   const [selected, setSelected] = useState<number[]>([]);
@@ -53,6 +55,7 @@ export default function Conversation({ demo }: { demo: boolean }) {
       setNotice("Select the summary above and copy it manually.");
     }
   }
+  if (ai) return <AiReview text={text} back={() => {setAi(false);advance(0);}}/>;
   return <main className="flow glow">
     <div className="steps">{stages.map((name,i) => <span key={name} aria-current={i === step ? "step" : undefined}>
       {i > 0 && <i/>}<b>{i+1}</b>{name}</span>)}</div>
@@ -81,7 +84,7 @@ export default function Conversation({ demo }: { demo: boolean }) {
           </div>
           <textarea id="chat" rows={4} placeholder="Paste messages here, one per line" value={text} onChange={e => setText(e.target.value)}/>
           <div className="flex justify-between gap-3 text-sm">
-            <span>{isSample ? "Sample comparison ready." : "Custom chats use manual review."}</span>
+            <span>{isSample ? "Sample comparison ready." : "Review locally or choose text for optional AI analysis."}</span>
             <button className="link" onClick={() => setText("")}>Clear</button>
           </div>
         </>}
@@ -90,10 +93,14 @@ export default function Conversation({ demo }: { demo: boolean }) {
         </label>
         <div className="footer">
           <small className="flex items-center gap-2"><ShieldCheck color="#6800ff"/>Remove private details before reviewing.</small>
-          <button className="primary" disabled={upload || !text.trim()} onClick={() => {
+          <button className="secondary" disabled={upload || !text.trim()} onClick={() => {
             setSelected(isSample ? [0,2] : []);
             advance(1);
           }}>Review plan <ArrowRight/></button>
+          <button className="primary" disabled={upload || !text.trim()} onClick={() => {
+            setAi(true);
+            requestAnimationFrame(() => document.querySelector("h1")?.focus());
+          }}>Choose text for AI</button>
         </div>
       </> : step === 1 ? <>
         {isSample && <div className="mb-4">

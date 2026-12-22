@@ -98,3 +98,6 @@ h1 { font-size:min(12.2vw,3.9em) }
 }
 
 @media(max-width:760px){ textarea { min-height:12em } }
+.form input[type=radio] { width:1.15em; height:1.15em; accent-color:var(--violet); flex-shrink:0 }
+.form summary { cursor:pointer }
+.form select { color:inherit }
