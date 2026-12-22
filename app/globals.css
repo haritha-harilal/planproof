@@ -1,0 +1,100 @@
+@import "tailwindcss" source(none);
+@source "./";
+
+:root { --violet:#6800ff; --line:#d6d5e3; }
+body { font-family:"Inter Variable",Arial,sans-serif; color:#09090b; letter-spacing:-.035em; }
+button { cursor:pointer; letter-spacing:inherit; font-weight:600 }
+button:hover { color:var(--violet) }
+button:disabled { opacity:.45; cursor:not-allowed }
+:focus-visible { outline:3px solid #7842ee; outline-offset:4px }
+h1:focus { outline:none }
+.shell { max-width:1500px; margin:auto; padding:0 3.2%; font-size:clamp(14px,1.45vw,21px); overflow:clip; min-height:100svh }
+header { display:flex; align-items:center; justify-content:space-between; height:3.95em }
+.brand { font-weight:750; font-size:1.55em; gap:.47em; letter-spacing:-.055em }
+.brand svg { width:1.38em }
+nav { gap:2.5em }
+.primary,.secondary { display:inline-flex; justify-content:center; align-items:center; border-radius:.5em; padding:0 1.45em; min-height:2.73em; gap:.4em; font-weight:650 }
+.primary { color:white; background:var(--violet) }
+.primary:hover { color:white; background:#5100d4 }
+.secondary { border:1px solid #9394a6; background:white }
+.small { min-height:2.3em; padding:0 1.15em }
+.hero { min-height:calc(100svh - 3.95em); display:grid; grid-template-columns:51% 42%; column-gap:2.6%; align-items:center; padding:3em 0 2.7em }
+.intro { padding-bottom:.9em }
+h1 { font-size:4.16em; line-height:1.015; font-weight:790; letter-spacing:-.063em }
+h1 span,.link { color:var(--violet) }
+.intro p { font-size:1.43em; line-height:1.3; max-width:21em; margin:1.15em 0 1.7em }
+.actions { gap:1em; font-size:1.28em }
+.actions button { min-width:8.55em }
+.glow { position:relative; isolation:isolate }
+.glow:before { content:""; position:absolute; inset:-12% -21%; z-index:-1; background:radial-gradient(ellipse,#fff 4%,#ede1ff 40%,transparent 70%); filter:blur(1em) }
+.panel,dialog { background:white; border:1px solid #ebebef; border-radius:1em; box-shadow:0 .65em 1.6em #25124217,0 .1em .4em #24103f0c }
+.messages { margin:0 .2em; padding:1.18em .7em 1.3em 1.4em }
+.message { gap:.55em; line-height:1.45 }
+.message + .message { margin-top:1.28em }
+.avatar,.calendar,.connector svg { display:grid; place-items:center; background:#ebdcff; border-radius:50%; width:2.25em; height:2.25em; font-weight:650; margin-top:.16em }
+.message>div { flex:1; padding:0 .65em .48em; border-radius:.85em }
+.message small { color:#666577; font-size:.8em; padding-top:.15em }
+.latest { background:#f3ebff }
+.latest.active { background:#e4cfff; outline:2px solid var(--violet) }
+.connector { display:grid; place-items:center; height:6em; background:radial-gradient(circle,var(--violet) 1.4px,transparent 1.8px) center/5px .6em repeat-y }
+.connector svg { background:var(--violet); color:white; width:1.92em; height:1.92em; padding:.35em; stroke-width:3; box-shadow:0 0 0 .3em white; margin:0 }
+.event { padding:1.05em 1.42em .9em; color:#616275 }
+.eventTitle { gap:1.25em; margin-bottom:1em; line-height:1.28 }
+.calendar { width:3.5em; height:3.5em; border-radius:.8em; color:var(--violet); background:#f2e9ff; margin:0 }
+.calendar svg { width:1.75em; height:1.75em }
+h2 { font-size:1.46em; color:#09090b; font-weight:750; letter-spacing:-.045em }
+.eventTitle p { font-size:1.16em; font-weight:500 }
+.change { display:flex; align-items:center; gap:.72em; font-size:1.22em; margin:.48em 0; padding-left:.35em; font-weight:500 }
+.change svg { width:1.25em; height:1.25em; stroke-width:1.8 }
+.change svg:first-child { margin-right:.4em }
+.change strong { color:#09090b; font-weight:750 }
+.link { text-decoration:underline; font-weight:500; display:inline-flex; align-items:center; gap:.45em }
+.view { border-top:1px solid var(--line); width:100%; margin-top:.55em; padding-top:.68em; font-size:1.1em }
+dialog { margin:auto; width:min(90%,29em); padding:1.7em; line-height:1.6 }
+dialog h2 { margin-bottom:.6em }
+dialog::backdrop { background:#19132b66 }
+.inner { border-bottom:1px solid var(--line) }
+.flow { max-width:49em; margin:1.6em auto 3em; font-size:clamp(16px,1.55vw,20px) }
+.flow h1 { text-align:center; font-size:2.65em; margin:.55em 0; letter-spacing:-.05em }
+.steps { display:flex; justify-content:center; align-items:center; gap:1em }
+.steps span { display:flex; gap:.6em; align-items:center }
+.steps b { display:grid; place-items:center; width:1.9em; height:1.9em; border-radius:50%; background:#efedf7; font-weight:500 }
+.steps [aria-current] { font-weight:700 }
+.steps [aria-current] b { background:var(--violet); color:white }
+.steps i { width:2.3em; height:2px; background:var(--line) }
+.form { padding:1.2em 1.65em; overflow-wrap:anywhere }
+.form label,.form legend { font-weight:650 }
+.tabs, .footer { display:flex; gap:1em; align-items:center; border-bottom:1px solid var(--line); margin-bottom:1em }
+.tabs button { display:flex; gap:.6em; align-items:center; padding:0 .8em .7em; border-bottom:3px solid transparent }
+.tabs [aria-pressed=true] { color:var(--violet); border-color:currentColor }
+textarea,input { padding:.65em .85em; border:1px solid #aaaabc; border-radius:.45em; display:block; width:100%; margin:.4em 0; letter-spacing:normal; font-weight:400 }
+textarea { resize:vertical; min-height:7.5em }
+.footer { border:0; border-top:1px solid var(--line); margin:1.5em 0 0; padding-top:1em; justify-content:space-between; flex-wrap:wrap }
+.drop { border:1px dashed #ac76ff; border-radius:.6em; background:#faf6ff; display:grid; justify-items:center; gap:.5em; padding:1.2em; text-align:center }
+@media(min-width:761px) and (max-width:960px){.shell{font-size:1.45vw} nav{font-size:14px}}
+@media(max-width:760px){
+.shell { padding:0 5%; font-size:clamp(13px,3.65vw,17px) }
+header { height:5em }
+nav { gap:1.25em }
+nav .small { display:none }
+nav button { min-height:44px }
+.brand { font-size:1.32em }
+.hero { display:flex; flex-direction:column; align-items:center; gap:3.5em; padding:2.5em 0 3.5em; min-height:0 }
+.intro,.example { width:min(100%,29em) }
+.intro { padding:0 }
+h1 { font-size:min(12.2vw,3.9em) }
+.intro p { font-size:1.21em; margin:1.2em 0 1.55em }
+.actions { font-size:1.06em; gap:.7em }
+.actions button { min-width:0; flex:1; padding:.2em; min-height:3.2em }
+.example { font-size:min(3.65vw,16px) }
+.messages { margin:0; padding:1em .55em 1em .9em }
+.connector { height:4.2em }
+.flow h1 { font-size:1.95em; margin:1em 0 }
+.steps,.tabs { gap:.5em; font-size:.86em }
+.steps i { width:1em }
+.form { padding:1em }
+.tabs button { padding:0 .3em .65em; gap:.35em }
+.footer .primary { width:100% }
+}
+
+@media(max-width:760px){ textarea { min-height:12em } }

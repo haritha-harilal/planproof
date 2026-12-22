@@ -4,7 +4,15 @@ Catch a changed plan before you act on it. Compare messages, inspect the sentenc
 
 ## Week one
 
-This repository contains planning documents only. There is no runnable app yet.
+The local Next.js preview implements the landing page and a browser-only review flow. The fictional workshop sample has a fixed comparison. For other chats, select the original lines manually. This preview does not use AI or create calendar entries.
+
+## Run locally
+
+Use Node.js 22 or newer and npm. Run `npm ci`, then `npm run dev` and open http://localhost:3000. No API key is required.
+
+For production checks, run `npm run lint`, `npm run typecheck` and `npm run build`. Start the compiled preview with `npm start -- --hostname 127.0.0.1 --port 3150`. In a second terminal run `npm run test:e2e` with Microsoft Edge installed. Set `PREVIEW_URL` to target another local port.
+
+## Planned release flow
 
 1. Paste or type messages, try a fictional sample or upload a text file.
 2. Compare earlier and proposed details. Select a change to see its source. Resolve uncertain details manually.
