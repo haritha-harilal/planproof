@@ -1,3 +1,4 @@
+import {labels,suggest,type Draft} from "../lib/manual";
 import Confirmed from "./confirmed";
 import { useRef, useState } from "react";
 import AiReview from "./ai-review";
@@ -17,12 +18,13 @@ export default function Conversation({ demo }: { demo: boolean }) {
   const [selected, setSelected] = useState<number[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
   const readId = useRef(0);
-  const isSample = text.trim() === sample;
   const lines = text.split(/\r?\n/).filter(line => line.trim());
-  const summary = [event.trim() || (isSample ? "Design workshop" : "Plan"),
-    ...(isSample && selected.includes(0) && selected.includes(2) ? ["Friday, 5 PM in Room 302", "", "Sources"] : []),
-    ...lines.filter((_, i) => selected.includes(i))].join("\n");
-
+  const [edits,setEdits]=useState<Draft>({});
+  const picked=lines.filter((_,i)=>selected.includes(i));
+  const {fields,sources,conflicts}=suggest(picked);
+  const cancelled=suggest(lines).cancelled;
+  const details={...fields,...(event.trim()?{Event:event.trim()}:{}),...edits};
+  const unresolved=Array.from(conflicts).some(k=>edits[k]===undefined);
   function advance(next: number) {
     setNotice("");
     setStep(next);
@@ -48,16 +50,8 @@ export default function Conversation({ demo }: { demo: boolean }) {
       if (id === readId.current) setNotice("Could not read the file. Try pasting the text.");
     }
   }
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(summary);
-      setNotice("Copied to clipboard.");
-    } catch {
-      setNotice("Select the summary above and copy it manually.");
-    }
-  }
   function reset(){setText("");setEvent("");setSelected([]);setAi(false);advance(0);}
-  if(step===2&&isSample&&selected.includes(0)&&selected.includes(2)) return <main className="flow glow"><Confirmed fields={{Event:event.trim()||"Design workshop",Date:"Friday",Time:"5 PM",Location:"Room 302",Requirement:"Bring ID"}} back={()=>advance(1)} reset={reset}/></main>;
+  if(step===2&&!cancelled&&!unresolved) return <main className="flow glow"><Confirmed fields={details} manual={Object.keys(edits)} back={()=>advance(1)} reset={reset}/></main>;
   if (ai) return <AiReview reset={reset} text={text} back={() => {setAi(false);advance(0);}}/>;
   return <main className="flow glow">
     <div className="steps">{stages.map((name,i) => <span key={name} aria-current={i === step ? "step" : undefined}>
@@ -87,7 +81,7 @@ export default function Conversation({ demo }: { demo: boolean }) {
           </div>
           <textarea id="chat" rows={4} placeholder="Paste messages here, one per line" value={text} onChange={e => setText(e.target.value)}/>
           <div className="flex justify-between gap-3 text-sm">
-            <span>{isSample ? "Sample comparison ready." : "Review locally or choose text for optional AI analysis."}</span>
+            <span>Analyze with Gemini after consent, or review privately on this device.</span>
             <button className="link" onClick={() => setText("")}>Clear</button>
           </div>
         </>}
@@ -96,31 +90,32 @@ export default function Conversation({ demo }: { demo: boolean }) {
         </label>
         <div className="footer">
           <small className="flex items-center gap-2"><ShieldCheck color="#6800ff"/>Remove private details before reviewing.</small>
-          <button className="secondary" disabled={upload || !text.trim()} onClick={() => {
-            setSelected(isSample ? [0,2] : []);
-            advance(1);
-          }}>Review plan <ArrowRight/></button>
           <button className="primary" disabled={upload || !text.trim()} onClick={() => {
             setAi(true);
             requestAnimationFrame(() => document.querySelector("h1")?.focus());
-          }}>Choose text for AI</button>
+          }}>Analyze Plan <ArrowRight/></button>
+          <button className="secondary" disabled={upload || !text.trim()} onClick={() => {
+            setSelected([]);setEdits({});advance(1);
+          }}>Review Manually</button>
         </div>
-      </> : step === 1 ? <>
-        {isSample && <div className="mb-4">
-          <h2>{event.trim() || "Design workshop"}</h2>
-          <p>Friday · <s>4 PM</s> → <strong>5 PM</strong> · <s>Room 204</s> → <strong>Room 302</strong></p>
-          <button className="link" onClick={() => document.getElementById("line2")?.focus()}>View source</button>
-        </div>}
-        <p>Choose the original messages to include in your summary.</p>
+      </> : <>
+        <p>Select the messages that describe this event. Nothing is sent to Gemini.</p>
         {lines.map((line,i) => <button key={i} id={"line"+i} aria-pressed={selected.includes(i)}
           className="block w-full my-2 p-3 rounded-lg text-left bg-gray-50 aria-pressed:bg-violet-100 aria-pressed:text-violet-900"
-          onClick={() => setSelected(selected.includes(i) ? selected.filter(n => n !== i) : [...selected,i])}>{line}</button>)}
+          onClick={() => {setEdits({});setSelected(selected.includes(i) ? selected.filter(n => n !== i) : [...selected,i]);}}>{line}</button>)}
+        {cancelled?<p role="alert">Possible cancellation detected. Check the conversation before proceeding. Export is disabled.</p>:!!picked.length&&<>
+          <h2>Check event details</h2>
+          <p className="text-sm">These are local suggestions. Changing selected messages resets edits. Leave unknown fields blank.</p>
+          {labels.map(key=><div key={key} className="mt-3">
+            <label>{key==="Requirement"?"Reminder":key}
+              <input value={details[key]??""} onChange={e=>setEdits({...edits,[key]:e.target.value})}/>
+            </label>
+            {conflicts.has(key)&&edits[key]===undefined&&<div className="bg-amber-100 p-2">Uncertain {key.toLowerCase()}. Edit above or <button className="link" onClick={()=>setEdits({...edits,[key]:details[key]??""})}>{details[key]?"Keep current value":"Leave out"}</button></div>}
+            {sources[key]!==undefined&&edits[key]===undefined&&!(key==="Event"&&event.trim())&&<small>Source: {picked[sources[key]]}</small>}
+          </div>)}
+        </>}
         <div className="footer"><button onClick={() => advance(0)}>Edit input</button>
-          <button className="primary" disabled={!selected.length} onClick={() => advance(2)}>Confirm selection</button></div>
-      </> : <>
-        <p className="whitespace-pre-wrap">{summary}</p>
-        <div className="footer"><button onClick={() => advance(1)}>Back to review</button>
-          <button className="primary" onClick={copy}>Copy summary</button></div>
+          <button className="primary" disabled={!selected.length||cancelled||unresolved||!details.Event?.trim()} onClick={() => advance(2)}>Confirm selection</button></div>
       </>}
       <p role="status">{notice}</p>
     </section>

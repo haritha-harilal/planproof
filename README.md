@@ -4,7 +4,7 @@ Catch a changed plan before you act on it. Compare messages, inspect the sentenc
 
 ## Week one
 
-The Next.js preview supports local manual review, a fixed fictional workshop comparison and optional AI extraction. Confirm and copy a summary after checking the original wording. The full sample and confirmed Gemini plans support calendar export. Select an exact date, start time and time zone. Verify the editable duration and reminder before opening a provider link or downloading an iCalendar file. Manual message selections remain copy-only.
+Samples, pasted messages and text uploads share the same review paths. **Review Manually** keeps processing in the browser. Select messages first, then check the editable suggestions and enter missing details. Changing the selection resets edits. Both paths lead to calendar confirmation. Verify dates, timezone and duration before exporting.
 
 ## Run locally
 
@@ -18,7 +18,7 @@ Use a Gemini API project with billing disabled. Check the [free tier and quotas]
 
 In the project root, use the ignored `.env.local` file. If absent, copy the blank `.env.example` once. Paste the key after `GEMINI_API_KEY=`, save and restart the server. Never put it in a public variable, a screenshot, a chat or a committed file.
 
-Choose **Review plan** to stay in the browser. **Choose text for AI** opens an editable copy. Use only fictional, non-sensitive material. Under [Google's unpaid service terms](https://ai.google.dev/gemini-api/terms), inputs and responses may be reviewed by people and used for product improvement. **Send to Gemini** submits only the edited copy (up to 12,000 characters) as numbered sentences. The optional event label stays local. PlanProof does not persist chat text. Verify each interpretation before confirming.
+Choose **Review Manually** to stay in the browser. **Analyze Plan** opens an editable copy. Use only fictional, non-sensitive material. Under [Google's unpaid service terms](https://ai.google.dev/gemini-api/terms), inputs and responses may be reviewed by people and used for product improvement. **Send to Gemini** submits only the edited copy (up to 12,000 characters) as numbered sentences. The optional event label stays local. PlanProof does not persist chat text. Verify each interpretation before confirming.
 
 Run `npm test` for synthetic unit and route tests. Browser tests mock analysis. No API key is needed for tests. Keep this preview local until access controls, rate limits and a spending policy are in place.
 

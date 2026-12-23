@@ -5,8 +5,15 @@ for(const width of [1440,390])test("calendar "+width,async({page},info)=>{
   await page.setViewportSize({width,height:900});
   await page.goto("/");
   await page.getByText("Try live demo").click();
-  await page.getByText("Review plan",{exact:true}).click();
+  const chat=page.locator("#chat");
+  await chat.fill((await chat.inputValue()).replace("Friday","Monday").replace("5 PM","3:30 PM"));
+  await page.context().setOffline(true);
+  await page.getByText("Review Manually",{exact:true}).click();
+  for(const i of [0,1,2]) await page.locator("#line"+i).click();
   await page.getByText("Confirm selection").click();
+  await expect(page.getByText("Monday",{exact:true})).toBeVisible();
+  await expect(page.getByLabel("Start time")).toHaveValue("15:30");
+  await expect(page.getByText("Bring ID",{exact:true})).toBeVisible();
   const add=page.getByRole("button",{name:"Add to Calendar"});
   await expect(page.getByText("Suggested date")).toBeVisible();
   await expect(page.getByLabel("Time zone")).toHaveValue(await page.evaluate(()=>Intl.DateTimeFormat().resolvedOptions().timeZone));
@@ -19,7 +26,7 @@ for(const width of [1440,390])test("calendar "+width,async({page},info)=>{
   await expect(page.getByLabel("Exact date")).toHaveValue("2030-01-05");
   await add.click();
   const google=new URL((await page.getByText("Google Calendar").getAttribute("href"))!);
-  expect(google.searchParams.get("dates")).toBe("20300105T113000Z/20300105T123000Z");
+  expect(google.searchParams.get("dates")).toBe("20300105T100000Z/20300105T110000Z");
   expect(google.href).not.toContain("Maya");
   await page.screenshot({path:info.outputPath("calendar-"+width+".png"),fullPage:true});
   const download=page.waitForEvent("download");
@@ -29,7 +36,7 @@ for(const width of [1440,390])test("calendar "+width,async({page},info)=>{
   await page.getByLabel("Minutes").fill("90");
   await add.click();
   const outlook=new URL((await page.getByText("Outlook Calendar").getAttribute("href"))!);
-  expect(outlook.searchParams.get("enddt")).toBe("2030-01-05T13:00:00.000Z");
+  expect(outlook.searchParams.get("enddt")).toBe("2030-01-05T11:30:00.000Z");
   await page.getByText("Analyze another chat").click();
   await expect(page.locator("#chat")).toHaveValue("");
 });

@@ -18,7 +18,7 @@ test("upload, redact before sending, resolve and confirm",async ({page}) => {
   await page.getByRole("button",{name:"Get started"}).last().click();
   await page.getByText("Upload chat").click();
   await page.locator("input[type=file]").setInputFiles({name:"demo.txt",mimeType:"text/plain",buffer:Buffer.from("Remove me. "+text)});
-  await page.getByText("Choose text for AI").click();
+  await page.getByText("Analyze Plan").click();
   await page.getByLabel("Text to send").fill(text);
   await expect(page.getByText(/Use fictional, non-sensitive text only/)).toBeVisible();
   expect(requests).toHaveLength(0);
@@ -46,13 +46,40 @@ test("error, retry, no event and cancellation",async ({page}) => {
   await page.goto("/");
   await page.getByText("Try live demo").click();
   await page.locator("#chat").fill(quote);
-  await page.getByText("Choose text for AI").click();
+  await page.getByText("Analyze Plan").click();
   await page.getByText("Send to Gemini",{exact:true}).click();
   await page.getByText("Retry send to Gemini").click();
   await expect(page.getByText(/No event found/)).toBeVisible();
   await page.getByText("Back to input").click();
-  await page.getByText("Choose text for AI").click();
+  await page.getByText("Analyze Plan").click();
   await page.getByText("Send to Gemini",{exact:true}).click();
   await expect(page.getByText(/Cancellation detected/)).toBeVisible();
   await expect(page.getByText("Confirm summary")).toHaveCount(0);
+});
+
+test("edited sample requires consent and reaches Monday calendar",async({page})=>{
+  const chat="Maya: Monday workshop, 4 PM in Room 204.\nLeo: Should we bring ID?\nMaya: Yes. Moved to 3:30 PM. Room 302 confirmed.";
+  const evidence=["Maya: Monday workshop, 4 PM in Room 204.","Leo: Should we bring ID?","Maya: Yes.","Moved to 3:30 PM.","Room 302 confirmed."];
+  const claims=([["Event","workshop",1],["Date","Monday",1],["Time","4 PM",1],["Location","Room 204",1],["Time","3:30 PM",4],["Location","Room 302",5]] as const).map(([field,value,source])=>({field,value,source,quote:evidence[source-1],kind:"confirmed"}));
+  const result=verify(chat,{events:[{claims}]});
+  let calls=0;
+  await page.route("**/api/analyze",route=>{
+    calls++;
+    expect(route.request().postDataJSON()).toEqual({text:chat,consent:true});
+    return route.fulfill({json:{plans:result}});
+  });
+  await page.goto("/");
+  await page.getByText("Get started").last().click();
+  await page.getByText("Load sample").click();
+  await page.locator("#chat").fill(chat);
+  await page.getByText("Analyze Plan",{exact:true}).click();
+  expect(calls).toBe(0);
+  await page.getByText("Send to Gemini",{exact:true}).click();
+  await page.getByText("Confirm summary").click();
+  await expect(page.getByLabel("Start time")).toHaveValue("15:30");
+  await expect(page.getByText("Monday",{exact:true})).toBeVisible();
+  await expect(page.getByText("Room 302",{exact:true})).toBeVisible();
+  await page.getByText("Add to Calendar").click();
+  await expect(page.getByText("Google Calendar")).toHaveAttribute("href",/Room\+302/);
+  expect(calls).toBe(1);
 });

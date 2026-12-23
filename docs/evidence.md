@@ -44,3 +44,7 @@ Production build, lint, TypeScript, 25 unit tests and eight Edge tests passed. C
 ## Confirmation date correction
 
 Codex (model unavailable) corrected the stale weekday reported during manual sample review. The shared confirmation card now derives the weekday from the selected date, suggests the next occurrence in the selected zone and preserves manual date overrides. Explicit IANA zones take priority over the browser zone. Ambiguous abbreviations require user selection. 27 unit and route tests and eight Edge tests passed, including midnight boundaries and a Friday-to-Saturday edit. Lint, types and build passed. No live requests or provider writes.
+
+## Unified review paths
+
+Codex (model unavailable) removed the exact sample match after the edited sample produced a copy-only summary. Both review paths now reach V3. The Monday 3:30 PM edit passed offline on desktop and mobile and through a mocked consent-gated Gemini response. Calendar link and file checks, 29 unit and route tests, nine Edge tests, lint, TypeScript and build passed. Local suggestions use simple English patterns and require review. No live API requests or calendar writes.
