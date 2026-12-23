@@ -40,3 +40,7 @@ Codex (model unavailable) tested the production route with Gemini 3.5 Flash-Lite
 
 Codex (model unavailable) implemented the approved V3 card for the complete fictional sample and reviewed Gemini details. The user selects the time zone and resolves relative dates. Duration defaults to an editable hour if unknown. Export uses UTC instants, sends only event fields through user-selected links and writes reminders as description text. Manual excerpts remain copy-only. No provider events were created. No live Gemini request was made in this stage.
 Production build, lint, TypeScript, 25 unit tests and eight Edge tests passed. Checked UTC rollover, DST ambiguity, escaping, mobile and desktop navigation, prefilled URLs and downloaded file contents. External provider import was not tested.
+
+## Confirmation date correction
+
+Codex (model unavailable) corrected the stale weekday reported during manual sample review. The shared confirmation card now derives the weekday from the selected date, suggests the next occurrence in the selected zone and preserves manual date overrides. Explicit IANA zones take priority over the browser zone. Ambiguous abbreviations require user selection. 27 unit and route tests and eight Edge tests passed, including midnight boundaries and a Friday-to-Saturday edit. Lint, types and build passed. No live requests or provider writes.

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const claim = z.object({
-  field: z.enum(["Event", "Date", "Time", "Location", "Duration", "Requirement", "Cancellation"]),
+  field: z.enum(["Event", "Date", "Time", "Timezone", "Location", "Duration", "Requirement", "Cancellation"]),
   value: z.string(),
   source: z.number().int(),
   quote: z.string(),

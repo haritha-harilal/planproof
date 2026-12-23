@@ -11,6 +11,7 @@ For each event return chronological claims including original facts and later ch
 Use the supplied source number and entire exact quote. Each value must be a short verbatim substring of that quote.
 Never invent, reformat, translate or infer missing fields. Omit unchanged references like same room.
 Use confirmed for explicit facts and explicit replacements only, uncertain for guesses or questions, conflict for contradictory or ambiguously ordered updates. Ignore repeated and stale messages.
+Extract explicit time zone names separately as Timezone. Keep the clock value separate from the zone. Never infer a zone.
 Use Cancellation only for actual or possible cancellation of this event, never for a reschedule. Include the cancellation wording as value.`;
 
 function reply(data: object, status = 200) {

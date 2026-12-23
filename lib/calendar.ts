@@ -49,3 +49,32 @@ export function ics(e:Entry,id:string){
     "SUMMARY:"+escapeText(e.title),"LOCATION:"+escapeText(e.location),"DESCRIPTION:"+escapeText(e.note),
     "END:VEVENT","END:VCALENDAR"].map(fold).join("\r\n")+"\r\n";
 }
+const days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+export function weekday(date:string){
+  return date ? days[Temporal.PlainDate.from(date).dayOfWeek-1] : "";
+}
+export function initialZone(source?:string){
+  if(!source)return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if(!/^(UTC|GMT|[A-Za-z_]+\/[\w+\-/]+)$/.test(source))return "";
+  try { new Intl.DateTimeFormat("en",{timeZone:source}); return source; }catch{return "";}
+}
+export function calendarDate(raw="",time:string,zone:string,now:number){
+  const value=raw.trim();
+  try{
+    if(/^\d{4}-\d\d-\d\d$/.test(value))return Temporal.PlainDate.from(value).toString();
+    const months="jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+    const parts=value.toLowerCase().replace(/,/g,"").split(/\s+/);
+    if(parts.length===3 && /^\d{4}$/.test(parts[2])){
+      const [a,b,y]=parts;
+      const [month,day]=/^\d+$/.test(a)?[b,a]:[a,b];
+      if(/^(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|jun(e)?|jul(y)?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?)$/.test(month)&&/^\d{1,2}$/.test(day))
+        return Temporal.PlainDate.from({year:+y,month:months.indexOf(month.slice(0,3))+1,day:+day},{overflow:"reject"}).toString();
+    }
+    const target=days.findIndex(d=>[d,d.slice(0,3)].some(name=>name.toLowerCase()===value.toLowerCase()))+1;
+    if(!target||!zone)return "";
+    const local=Temporal.Instant.fromEpochMilliseconds(now).toZonedDateTimeISO(zone);
+    let offset=(target-local.dayOfWeek+7)%7;
+    if(!offset && (!time||Temporal.PlainTime.compare(time,local.toPlainTime())<=0))offset=7;
+    return local.toPlainDate().add({days:offset}).toString();
+  }catch{return "";}
+}

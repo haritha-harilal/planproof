@@ -1,20 +1,22 @@
 import {useState,useRef,useEffect} from "react";
 import {Calendar,CalendarPlus,Clock3,MapPin,Bell,Check,Copy,ChevronDown,Globe,Download,ExternalLink} from "lucide-react";
-import {clock,ics,links,minutes,schedule} from "../lib/calendar";
+import {calendarDate,initialZone,weekday,clock,ics,links,minutes,schedule} from "../lib/calendar";
 
-type Details=Partial<Record<"Event"|"Time"|"Date"|"Location"|"Requirement"|"Duration",string>>;
+type Details=Partial<Record<"Event"|"Time"|"Date"|"Location"|"Requirement"|"Duration"|"Timezone",string>>;
 const presets=[15,30,45,60,90,120];
 export default function Confirmed({fields,manual=[],back,reset}:{fields:Details;manual?:string[];back:()=>void;reset:()=>void}){
   const known=minutes(fields.Duration);
-  const [date,setDate]=useState(/^\d{4}-\d{2}-\d{2}$/.test(fields.Date||"")?fields.Date!:"");
+  const [override,setDate]=useState<string>();
   const [time,setTime]=useState(clock(fields.Time));
-  const [zone,setZone]=useState("");
+  const [zone,setZone]=useState(()=>initialZone(fields.Timezone));
   const [preset,setPreset]=useState(!known?"60":presets.includes(known)?String(known):"custom");
   const [custom,setCustom]=useState(String(known||60));
   const [open,setOpen]=useState(false);
   const [message,setMessage]=useState("");
   const [uid]=useState(()=>crypto.randomUUID());
   const [now]=useState(()=>Date.now());
+  const date=override??calendarDate(fields.Date,time,zone,now);
+  const inferred=override===undefined && date && !/\d/.test(fields.Date||"");
   const heading=useRef<HTMLHeadingElement>(null);
   useEffect(()=>{heading.current?.focus()},[]);
   const duration=Number(preset==="custom"?custom:preset);
@@ -22,10 +24,10 @@ export default function Confirmed({fields,manual=[],back,reset}:{fields:Details;
   const title=fields.Event||"Event";
   const entry=times&&{...times,title,location:fields.Location||"",note:fields.Requirement||""};
   const urls=entry&&links(entry);
-  const show=(d:Date)=>d.toLocaleString("en-US",{timeZone:zone,dateStyle:"medium",timeStyle:"short"});
-  const summary=[title,times?show(times.start)+" – "+show(times.end)+" ("+zone+")":[date||fields.Date,time||fields.Time,zone].filter(Boolean).join(" "),duration+" minutes",fields.Location,fields.Requirement].filter(Boolean).join("\n");
+  const show=(d:Date)=>d.toLocaleString("en-US",{timeZone:zone,dateStyle:"full",timeStyle:"short"});
+  const summary=[title,times?show(times.start)+" – "+show(times.end)+" ("+zone+")":[weekday(date),date,time,zone].filter(Boolean).join(" "),duration+" minutes",fields.Location,fields.Requirement].filter(Boolean).join("\n");
   const chosen=(field:string)=>manual.includes(field)&&<small>Chosen by you</small>;
-  const zones=Array.from(new Set([Intl.DateTimeFormat().resolvedOptions().timeZone,"UTC","Asia/Kolkata",...Intl.supportedValuesOf("timeZone")]));
+  const zones=Array.from(new Set([zone,Intl.DateTimeFormat().resolvedOptions().timeZone,"UTC","Asia/Kolkata",...Intl.supportedValuesOf("timeZone")].filter(Boolean)));
   function download(){
     if(!entry)return;
     try{
@@ -39,9 +41,9 @@ export default function Confirmed({fields,manual=[],back,reset}:{fields:Details;
     <h1 ref={heading} tabIndex={-1}><Check/>Plan confirmed</h1>
     <section className="panel result">
       <h2><Calendar/>{title}</h2>
-      <label><Calendar/>Date<div>{fields.Date && <span>{fields.Date} {chosen("Date")}</span>}<input aria-label="Exact date" type="date" value={date} onChange={e=>setDate(e.target.value)}/></div></label>
+      <label><Calendar/>Date<div><span aria-live="polite">{weekday(date)}</span> {inferred?<small>Suggested date</small>:chosen("Date")}{!date&&fields.Date&&<small>Source: {fields.Date}</small>}<input aria-label="Exact date" type="date" value={date} onChange={e=>setDate(e.target.value)}/></div></label>
       <label><Clock3/>Start time<div>{fields.Time&&!clock(fields.Time)&&fields.Time}<input aria-label="Start time" type="time" value={time} onChange={e=>setTime(e.target.value)}/>{chosen("Time")}</div></label>
-      <label><Globe/>Time zone<select aria-label="Time zone" value={zone} onChange={e=>setZone(e.target.value)}><option value="">Select time zone</option>{zones.map(z=><option key={z}>{z}</option>)}</select></label>
+      <label><Globe/>Time zone<select aria-label="Time zone" value={zone} onChange={e=>setZone(e.target.value)}><option value="">Select time zone{fields.Timezone?" ("+fields.Timezone+")":""}</option>{zones.map(z=><option key={z}>{z}</option>)}</select></label>
       <div className="detail"><Clock3/>Duration<div>
         <select aria-label="Duration" value={preset} onChange={e=>setPreset(e.target.value)}>
           {presets.map(n=><option key={n} value={n}>{n===60?"1 hour":n+" min"}</option>)}<option value="custom">Custom</option>
