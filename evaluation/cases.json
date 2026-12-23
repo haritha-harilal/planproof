@@ -1,0 +1,342 @@
+[
+  {
+    "id": "T1",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nMaya: Workshop now starts at 5 PM.",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "5 PM",
+      "Location": "Room 204",
+      "Requirement": "ID"
+    },
+    "old": "4 PM"
+  },
+  {
+    "id": "T2",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nMaya: Workshop now starts at 3 PM.",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "3 PM",
+      "Location": "Room 204",
+      "Requirement": "ID"
+    },
+    "old": "4 PM"
+  },
+  {
+    "id": "T3",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nMaya: Workshop now starts at 4:30 PM.",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "4:30 PM",
+      "Location": "Room 204",
+      "Requirement": "ID"
+    },
+    "old": "4 PM"
+  },
+  {
+    "id": "T4",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nMaya: Workshop now starts at 11 AM.",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "11 AM",
+      "Location": "Room 204",
+      "Requirement": "ID"
+    },
+    "old": "4 PM"
+  },
+  {
+    "id": "T5",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nMaya: Workshop now starts at 6 PM.",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "6 PM",
+      "Location": "Room 204",
+      "Requirement": "ID"
+    },
+    "old": "4 PM"
+  },
+  {
+    "id": "L1",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nMaya: Workshop moved to Room 302.",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "4 PM",
+      "Location": "Room 302",
+      "Requirement": "ID"
+    },
+    "old": "Room 204"
+  },
+  {
+    "id": "L2",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nMaya: Workshop moved to Hall B.",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "4 PM",
+      "Location": "Hall B",
+      "Requirement": "ID"
+    },
+    "old": "Room 204"
+  },
+  {
+    "id": "L3",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nMaya: Workshop moved to Studio 7.",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "4 PM",
+      "Location": "Studio 7",
+      "Requirement": "ID"
+    },
+    "old": "Room 204"
+  },
+  {
+    "id": "L4",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nMaya: Workshop moved to Lab 12.",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "4 PM",
+      "Location": "Lab 12",
+      "Requirement": "ID"
+    },
+    "old": "Room 204"
+  },
+  {
+    "id": "L5",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nMaya: Workshop moved to Room 501.",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "4 PM",
+      "Location": "Room 501",
+      "Requirement": "ID"
+    },
+    "old": "Room 204"
+  },
+  {
+    "id": "U1",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nMaya: Moved to 5 PM. Same room.\nLeo: I think it’s Room 302 now?",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "5 PM",
+      "Location": "Room 204",
+      "Requirement": "ID"
+    },
+    "old": "4 PM",
+    "pending": [
+      "Location",
+      "Room 302"
+    ]
+  },
+  {
+    "id": "U2",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nLeo: Maybe the workshop is 6 PM instead?",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "4 PM",
+      "Location": "Room 204",
+      "Requirement": "ID"
+    },
+    "pending": [
+      "Time",
+      "6 PM"
+    ]
+  },
+  {
+    "id": "U3",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nLeo: Maybe the workshop is Saturday instead?",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "4 PM",
+      "Location": "Room 204",
+      "Requirement": "ID"
+    },
+    "pending": [
+      "Date",
+      "Saturday"
+    ]
+  },
+  {
+    "id": "U4",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nLeo: Maybe the workshop is Hall C instead?",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "4 PM",
+      "Location": "Room 204",
+      "Requirement": "ID"
+    },
+    "pending": [
+      "Location",
+      "Hall C"
+    ]
+  },
+  {
+    "id": "U5",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nLeo: Maybe the workshop is 2 PM instead?",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "4 PM",
+      "Location": "Room 204",
+      "Requirement": "ID"
+    },
+    "pending": [
+      "Time",
+      "2 PM"
+    ]
+  },
+  {
+    "id": "D1",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nMaya: Design workshop Friday at 4 PM in Room 204. Bring ID.",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "4 PM",
+      "Location": "Room 204",
+      "Requirement": "ID"
+    }
+  },
+  {
+    "id": "D2",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nMaya: Moved to 5 PM. Same room.\nMaya: Design workshop Friday at 4 PM in Room 204. Bring ID.",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "5 PM",
+      "Location": "Room 204",
+      "Requirement": "ID"
+    },
+    "old": "4 PM"
+  },
+  {
+    "id": "D3",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nMaya: Moved to 5 PM. Same room.\nMaya: Moved to 5 PM. Same room.",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "5 PM",
+      "Location": "Room 204",
+      "Requirement": "ID"
+    },
+    "old": "4 PM"
+  },
+  {
+    "id": "D4",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nMaya: Moved to 5 PM. Same room.\nLeo: Old message from yesterday, workshop at 4 PM.",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "5 PM",
+      "Location": "Room 204",
+      "Requirement": "ID"
+    },
+    "old": "4 PM"
+  },
+  {
+    "id": "D5",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nMaya: Moved to 5 PM. Same room.\nMaya: Reminder, bring ID.",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "5 PM",
+      "Location": "Room 204",
+      "Requirement": "ID"
+    },
+    "old": "4 PM"
+  },
+  {
+    "id": "C1",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nMaya: Workshop cancelled.",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "4 PM",
+      "Location": "Room 204",
+      "Requirement": "ID"
+    },
+    "cancel": true
+  },
+  {
+    "id": "C2",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nMaya: The workshop is canceled.",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "4 PM",
+      "Location": "Room 204",
+      "Requirement": "ID"
+    },
+    "cancel": true
+  },
+  {
+    "id": "C3",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nMaya: Friday workshop called off.",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "4 PM",
+      "Location": "Room 204",
+      "Requirement": "ID"
+    },
+    "cancel": true
+  },
+  {
+    "id": "C4",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nMaya: We have cancelled the workshop.",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "4 PM",
+      "Location": "Room 204",
+      "Requirement": "ID"
+    },
+    "cancel": true
+  },
+  {
+    "id": "C5",
+    "text": "Maya: Design workshop Friday at 4 PM in Room 204. Bring ID.\nMaya: Workshop will not take place.",
+    "expected": {
+      "Event": "workshop",
+      "Date": "Friday",
+      "Time": "4 PM",
+      "Location": "Room 204",
+      "Requirement": "ID"
+    },
+    "cancel": true
+  },
+  {
+    "id": "N1",
+    "text": "Maya: Nice photo!",
+    "expected": null
+  },
+  {
+    "id": "N2",
+    "text": "Leo: Thanks for the book.",
+    "expected": null
+  },
+  {
+    "id": "N3",
+    "text": "Maya: How was your weekend?",
+    "expected": null
+  },
+  {
+    "id": "N4",
+    "text": "Leo: My coffee is cold.",
+    "expected": null
+  },
+  {
+    "id": "N5",
+    "text": "Maya: That was a great song.\nLeo: Agreed!",
+    "expected": null
+  }
+]

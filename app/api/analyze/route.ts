@@ -29,10 +29,12 @@ export async function POST(request: Request) {
   const key = process.env.GEMINI_API_KEY?.trim();
   if (!key) return reply({error:"AI is not configured. Use manual review or load the sample."},503);
   const {text} = input.data;
+  let stage = "schema";
   try {
     const schema = z.toJSONSchema(extraction);
     delete schema.$schema;
     const content = JSON.stringify(sentences(text).map(({source,quote}) => ({source,quote})));
+    stage = "transport";
     const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
       method:"POST", redirect:"error", cache:"no-store",
       headers:{"Content-Type":"application/json","x-goog-api-key":key},
@@ -43,14 +45,30 @@ export async function POST(request: Request) {
         generationConfig:{responseMimeType:"application/json",responseJsonSchema:schema,maxOutputTokens:4096},
       }),
     });
-    if (response.status === 429) return reply({error:"Gemini quota reached. Review manually or try later."},429);
+    if (response.status === 429) {
+      const info = JSON.stringify(await response.json().catch(() => null));
+      const daily = /perday|per.day|daily/i.test(info);
+      const delay = Number(info.match(/"retryDelay":"(\d+)s"/)?.[1] ?? 60);
+      return reply({error:"Gemini quota reached. Review manually or try later.",stage:daily?"daily":"rate",delay},429);
+    }
+    stage = "provider-" + response.status;
+    if (response.status >= 500) {
+      return reply({error:"Gemini is temporarily unavailable. Try again later or review manually.",stage},503);
+    }
     if (!response.ok) throw Error("Unavailable");
+    stage = "candidate";
     const candidate = (await response.json()).candidates?.[0];
     if (candidate?.finishReason !== "STOP") throw Error("Incomplete");
+    stage = "parts";
     const output = z.array(z.object({text:z.string(),thought:z.boolean().optional()}))
       .parse(candidate.content.parts).filter(p => !p.thought).map(p => p.text).join("");
-    return reply({plans:verify(text,JSON.parse(output))});
-  } catch {
-    return reply({error:"Could not verify the plan. Try a shorter selection or review manually."},502);
+    stage = "json";
+    const data = JSON.parse(output);
+    stage = "validation";
+    return reply({plans:verify(text,data)});
+  } catch (error) {
+    if (stage === "validation" && error instanceof Error &&
+        ["source-index","source-quote","source-value"].includes(error.message)) stage = error.message;
+    return reply({error:"Could not verify the plan. Try a shorter selection or review manually.",stage},502);
   }
 }

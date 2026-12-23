@@ -96,3 +96,30 @@ it("rejects blocked or incomplete content",async () => {
   mockApi(data).mockResolvedValueOnce(Response.json({candidates:[{finishReason:"SAFETY"}]}));
   expect((await POST(request({text,consent:true}))).status).toBe(502);
 });
+it.each([
+  [{...claims[0],quote:"Friday"},"source-quote"],
+  [{...claims[0],source:500},"source-index"],
+  [{...claims[0],value:"Monday"},"source-value"],
+])("distinguishes source failure stages without echoing input",async (bad,stage) => {
+  mockApi({events:[{claims:[bad]}]});
+  const response = await POST(request({text,consent:true}));
+  expect(response.status).toBe(502);
+  const body = await response.json();
+  expect(body.stage).toBe(stage);
+  expect(JSON.stringify(body)).not.toContain("Friday");
+});
+it("reports daily exhaustion without disclosing quota metadata",async () => {
+  mockApi(data).mockResolvedValueOnce(Response.json({error:{details:[{quotaId:"RequestsPerDay"}]}},{status:429}));
+  const response = await POST(request({text,consent:true}));
+  expect(await response.json()).toMatchObject({stage:"daily"});
+});
+it("distinguishes a provider outage from unsupported source evidence",async () => {
+  const mock = mockApi(data);
+  mock.mockResolvedValueOnce(Response.json({error:"private upstream detail"},{status:503}));
+  const response = await POST(request({text,consent:true}));
+  expect(response.status).toBe(503);
+  expect(await response.json()).toEqual({
+    stage:"provider-503",error:"Gemini is temporarily unavailable. Try again later or review manually."
+  });
+  expect(mock).toHaveBeenCalledTimes(1);
+});

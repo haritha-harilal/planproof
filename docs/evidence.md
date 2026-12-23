@@ -31,3 +31,7 @@ Fourteen Vitest cases passed with fictional inputs and mocked SDK transport. Six
 The user selected Gemini for local AI review. Codex replaced the previous provider with server-only Gemini 3.5 Flash-Lite REST requests, added an editable consent step with a free-tier privacy warning and retained the local fallback. Codex model unavailable. No live model was called.
 
 Sixteen synthetic Vitest tests and six Playwright flows passed using mocked responses. Lint, type checking and production build passed. The local preview returned HTTP 200. The private environment file was ignored and untracked. Key validity, project billing tier, live model availability and accuracy remain unverified.
+
+## Live fictional evaluation
+
+Codex (model unavailable) tested the production route with Gemini 3.5 Flash-Lite on 30 prewritten cases. 26 passed immediately and all 30 passed after five retries for upstream 503s. All 150 source references matched. The earlier workshop failure remains unattributed. Added stage diagnostics and a separate service-outage message without relaxing verification. 21 tests, lint, types and build passed. See [per-case report](PlanProof-Gemini-report.md).

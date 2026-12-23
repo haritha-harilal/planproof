@@ -28,8 +28,9 @@ export function verify(text: string, data: unknown) {
     const seen = new Set<string>();
     const facts = claims.sort((a,b) => a.source-b.source).map(item => {
       const s = sources[item.source-1];
-      if (!s || item.quote !== text.slice(s.start,s.end) || !item.value.trim() ||
-          !s.quote.includes(item.value) || item.value.length > 250) throw Error("Unsupported claim");
+      if (!s) throw Error("source-index");
+      if (item.quote !== text.slice(s.start,s.end)) throw Error("source-quote");
+      if (!item.value.trim() || !s.quote.includes(item.value) || item.value.length > 250) throw Error("source-value");
       const tentative = /[?]|\b(maybe|perhaps|might|possibly|tentative|unconfirmed|probably|i think|not sure)\b/i.test(s.quote);
       return {...item, ...s, kind: tentative ? "uncertain" as const : item.kind};
     }).filter(f => {
