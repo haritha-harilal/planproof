@@ -87,13 +87,13 @@ function Review({ reset,plan,text }: { reset:()=>void; plan:Plan; text:string })
     const fields=Object.fromEntries(plan.flatMap(f=>{
       const choice=choices[f.field];
       const fact=choice===undefined?f.current:f.history[choice];
-      return fact?[[f.field,fact.value]]:[];
+      return fact?[[f.field,fact.answer?fact.value.replace(/^b/,"B"):fact.value]]:[];
     }));
     return <Confirmed fields={fields} manual={Object.keys(choices)} back={()=>setDone(false)} reset={reset}/>;
   }
   return <>
     {cancelled && <p role="alert" className="rounded bg-amber-100 p-3">Cancellation detected. Check the original wording before acting. Confirmation is disabled.</p>}
-    <p>Check each value against its source. Only details shown here will be included.</p>
+    <p>Check what changed before creating your calendar entry. Confirmed details are already selected. Open a source only if you want to check it.</p>
     {plan.map(({field,current,pending,history}) => {
       const previous = history.filter(h => h.kind === "confirmed" && h.source !== current?.source).at(-1);
       return <fieldset key={field} className="border-t border-gray-200 pt-2 mt-5">
@@ -109,6 +109,7 @@ function Review({ reset,plan,text }: { reset:()=>void; plan:Plan; text:string })
           </label>}
           <details><summary className="link cursor-pointer">View source {fact.source}</summary>
             <blockquote className="whitespace-pre-wrap p-3 bg-violet-50">{text.slice(fact.start,fact.end)}</blockquote>
+            {fact.answer&&<blockquote className="whitespace-pre-wrap p-3 bg-violet-50">{text.slice(fact.answer.start,fact.answer.end)}</blockquote>}
           </details>
         </div>)}
         {!cancelled && <label className="flex items-center gap-2"><input type="radio" className="!w-auto" name={field} checked={choices[field]===-1} onChange={() => setChoices({...choices,[field]:-1})}/>Leave out</label>}

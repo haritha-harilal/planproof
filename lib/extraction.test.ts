@@ -68,7 +68,7 @@ it("runs Gemini with mocked transport and verified evidence",async () => {
 it("never submits without consent or with oversized input", async () => {
   const mock = mockApi(data);
   for (const body of [{text},{text,consent:false},{text:"x".repeat(12001),consent:true}]) {
-    expect((await POST(request(body))).status).toBe(400);
+    expect((await POST(request(body))).status).toBe(body.text.length>12000?413:400);
   }
   expect(mock).not.toHaveBeenCalled();
 });

@@ -48,3 +48,7 @@ Codex (model unavailable) corrected the stale weekday reported during manual sam
 ## Unified review paths
 
 Codex (model unavailable) removed the exact sample match after the edited sample produced a copy-only summary. Both review paths now reach V3. The Monday 3:30 PM edit passed offline on desktop and mobile and through a mocked consent-gated Gemini response. Calendar link and file checks, 29 unit and route tests, nine Edge tests, lint, TypeScript and build passed. Local suggestions use simple English patterns and require review. No live API requests or calendar writes.
+
+## Dotted time and contextual reminders
+
+Codex (model unavailable) reproduced the Monday sample using a mocked bare affirmative and dotted time. The Edge regression checks both source sentences, 15:30 input, Monday, Room 302 and the prefilled Google link with Bring ID. The original first-send failure was not attributable to a specific stage. Error guidance now separates oversized input, source rejection and service failures. All 39 unit and route tests, nine browser tests, lint, TypeScript and production build passed. No live Gemini or provider writes.

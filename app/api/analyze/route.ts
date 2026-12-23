@@ -12,6 +12,7 @@ Use the supplied source number and entire exact quote. Each value must be a shor
 Never invent, reformat, translate or infer missing fields. Omit unchanged references like same room.
 Use confirmed for explicit facts and explicit replacements only, uncertain for guesses or questions, conflict for contradictory or ambiguously ordered updates. Ignore repeated and stale messages.
 Extract explicit time zone names separately as Timezone. Keep the clock value separate from the zone. Never infer a zone.
+For a direct affirmative reply to a bring question use the exact action from the question as Requirement and cite the question. Never use a bare reply as a task. Preserve dotted times verbatim.
 Use Cancellation only for actual or possible cancellation of this event, never for a reschedule. Include the cancellation wording as value.`;
 
 function reply(data: object, status = 200) {
@@ -25,7 +26,9 @@ export async function POST(request: Request) {
     return reply({error:"Invalid request."},403);
   }
   if (Number(request.headers.get("content-length")) > 80000) return reply({error:"Shorten the text."},413);
-  const input = requestSchema.safeParse(await request.json().catch(() => null));
+  const payload = await request.json().catch(() => null);
+  if(typeof payload?.text==="string" && payload.text.length>12000) return reply({error:"Choose at most 12,000 characters."},413);
+  const input = requestSchema.safeParse(payload);
   if (!input.success) return reply({error:"Select up to 12,000 characters and confirm sharing."},400);
   const key = process.env.GEMINI_API_KEY?.trim();
   if (!key) return reply({error:"AI is not configured. Use manual review or load the sample."},503);
@@ -70,6 +73,10 @@ export async function POST(request: Request) {
   } catch (error) {
     if (stage === "validation" && error instanceof Error &&
         ["source-index","source-quote","source-value"].includes(error.message)) stage = error.message;
-    return reply({error:"Could not verify the plan. Try a shorter selection or review manually.",stage},502);
+    const errorText = stage.startsWith("source-") ? "A suggested detail did not match its original sentence. Retry or review manually."
+      : stage==="transport" ? "Could not reach Gemini. Check your connection or review manually."
+      : stage.startsWith("provider-") ? "Gemini declined this request. Check the server configuration or review manually."
+      : "Gemini did not return a complete, verifiable plan. Retry or review manually.";
+    return reply({error:errorText,stage},502);
   }
 }

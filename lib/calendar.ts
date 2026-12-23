@@ -5,7 +5,7 @@ export function minutes(raw="") {
   return m ? Number(m[1]||0)*60+Number(m[2]||0) : 0;
 }
 export function clock(raw="") {
-  const m=raw.trim().match(/^(\d{1,2})(?::([0-5]\d))?\s*([ap]m)?$/i);
+  const m=raw.trim().replace(/(\d)\.(\d{2})(?=\s*[ap])/i,"$1:$2").replace(/([ap])\.?\s*m\.?$/i,"$1m").match(/^(\d{1,2})(?::([0-5]\d))?\s*([ap]m)?$/i);
   if(!m || (!m[3] && !m[2]) || (m[3] ? +m[1]<1 || +m[1]>12 : +m[1]>23)) return "";
   const h=m[3]?+m[1]%12+(/^p/i.test(m[3])?12:0):+m[1];
   return String(h).padStart(2,"0")+":"+(m[2]||"00");

@@ -58,9 +58,9 @@ test("error, retry, no event and cancellation",async ({page}) => {
 });
 
 test("edited sample requires consent and reaches Monday calendar",async({page})=>{
-  const chat="Maya: Monday workshop, 4 PM in Room 204.\nLeo: Should we bring ID?\nMaya: Yes. Moved to 3:30 PM. Room 302 confirmed.";
-  const evidence=["Maya: Monday workshop, 4 PM in Room 204.","Leo: Should we bring ID?","Maya: Yes.","Moved to 3:30 PM.","Room 302 confirmed."];
-  const claims=([["Event","workshop",1],["Date","Monday",1],["Time","4 PM",1],["Location","Room 204",1],["Time","3:30 PM",4],["Location","Room 302",5]] as const).map(([field,value,source])=>({field,value,source,quote:evidence[source-1],kind:"confirmed"}));
+  const chat="Maya: Monday workshop, 4 PM in Room 204.\nLeo: Should we bring ID?\nMaya: Yes. Moved to 3.30 PM. Room 302 confirmed.";
+  const evidence=["Maya: Monday workshop, 4 PM in Room 204.","Leo: Should we bring ID?","Maya: Yes.","Moved to 3.30 PM.","Room 302 confirmed."];
+  const claims=([["Event","workshop",1],["Date","Monday",1],["Time","4 PM",1],["Location","Room 204",1],["Requirement","Yes",3],["Time","3.30 PM",4],["Location","Room 302",5]] as const).map(([field,value,source])=>({field,value,source,quote:evidence[source-1],kind:"confirmed"}));
   const result=verify(chat,{events:[{claims}]});
   let calls=0;
   await page.route("**/api/analyze",route=>{
@@ -75,11 +75,21 @@ test("edited sample requires consent and reaches Monday calendar",async({page})=
   await page.getByText("Analyze Plan",{exact:true}).click();
   expect(calls).toBe(0);
   await page.getByText("Send to Gemini",{exact:true}).click();
+  await page.getByText("View source 2",{exact:true}).click();
+  await expect(page.getByText("Leo: Should we bring ID?",{exact:true})).toBeVisible();
+  await expect(page.getByText("Maya: Yes.",{exact:true})).toBeVisible();
   await page.getByText("Confirm summary").click();
+  await expect(page.getByText("Bring ID",{exact:true})).toBeVisible();
   await expect(page.getByLabel("Start time")).toHaveValue("15:30");
   await expect(page.getByText("Monday",{exact:true})).toBeVisible();
   await expect(page.getByText("Room 302",{exact:true})).toBeVisible();
   await page.getByText("Add to Calendar").click();
   await expect(page.getByText("Google Calendar")).toHaveAttribute("href",/Room\+302/);
+  const url=new URL((await page.getByText("Google Calendar").getAttribute("href"))!);
+  expect(url.searchParams.get("details")).toBe("Bring ID");
+  const zone=await page.getByLabel("Time zone").inputValue();
+  const start=url.searchParams.get("dates")!.split("/")[0];
+  const instant=new Date(start.replace(/^(....)(..)(..)T(..)(..)(..)Z$/,"$1-$2-$3T$4:$5:$6Z"));
+  expect(instant.toLocaleTimeString("en-GB",{timeZone:zone,hour:"2-digit",minute:"2-digit"})).toBe("15:30");
   expect(calls).toBe(1);
 });

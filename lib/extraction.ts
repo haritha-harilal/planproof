@@ -1,3 +1,4 @@
+import {answeredTask,negativeTask,speech} from "./reminder";
 import { z } from "zod";
 
 const claim = z.object({
@@ -26,7 +27,7 @@ export function verify(text: string, data: unknown) {
   return events.map(({claims}) => {
     if (!claims.length || claims.length > 80) throw Error("Invalid claim count");
     const seen = new Set<string>();
-    const facts = claims.sort((a,b) => a.source-b.source).map(item => {
+    const checked = claims.sort((a,b) => a.source-b.source).map(item => {
       const s = sources[item.source-1];
       if (!s) throw Error("source-index");
       if (item.quote !== text.slice(s.start,s.end)) throw Error("source-quote");
@@ -39,6 +40,19 @@ export function verify(text: string, data: unknown) {
       seen.add(key);
       return true;
     });
+    const facts = checked.flatMap(item=>{
+      if(item.field!=="Requirement")return [{...item,answer:undefined as typeof sources[number]|undefined}];
+      const isReply=/^(yes|no|ok|okay|sure|yep|yeah)[.!]?$/i.test(speech(item.value));
+      const question=sources[item.source-(isReply?2:1)];
+      const answer=question && sources[question.source];
+      const task=question&&answer&&answeredTask(question.quote,answer.quote);
+      if(task && answer && (isReply || task.includes(item.value)) &&
+        !sources.slice(answer.source).some(s=>negativeTask.test(s.quote)&&/bring|needed|required/i.test(s.quote))){
+        return [{...item,...question,value:task,kind:"confirmed" as const,answer}];
+      }
+      if(isReply || negativeTask.test(item.quote) || (question?.quote.includes("?") && /^no\b/i.test(speech(answer?.quote??""))))return [];
+      return [{...item,answer:undefined}];
+    }).filter((f,i,all)=>all.findIndex(a=>a.field===f.field&&a.source===f.source&&a.value===f.value&&a.kind===f.kind)===i);
     return Array.from(new Set(facts.map(f => f.field)), field => {
       const history = facts.filter(f => f.field === field);
       const confirmed = history.filter(f => f.kind === "confirmed");
@@ -47,7 +61,7 @@ export function verify(text: string, data: unknown) {
         new Set(confirmed.filter(f => f.source === current?.source).map(f => f.value)).size > 1;
       return {field, history, current, pending};
     });
-  });
+  }).filter(plan=>plan.length>0);
 }
 
 export type Plan = ReturnType<typeof verify>[number];
