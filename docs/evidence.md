@@ -35,3 +35,8 @@ Sixteen synthetic Vitest tests and six Playwright flows passed using mocked resp
 ## Live fictional evaluation
 
 Codex (model unavailable) tested the production route with Gemini 3.5 Flash-Lite on 30 prewritten cases. 26 passed immediately and all 30 passed after five retries for upstream 503s. All 150 source references matched. The earlier workshop failure remains unattributed. Added stage diagnostics and a separate service-outage message without relaxing verification. 21 tests, lint, types and build passed. See [per-case report](PlanProof-Gemini-report.md).
+
+## Calendar confirmation V3
+
+Codex (model unavailable) implemented the approved V3 card for the complete fictional sample and reviewed Gemini details. The user selects the time zone and resolves relative dates. Duration defaults to an editable hour if unknown. Export uses UTC instants, sends only event fields through user-selected links and writes reminders as description text. Manual excerpts remain copy-only. No provider events were created. No live Gemini request was made in this stage.
+Production build, lint, TypeScript, 25 unit tests and eight Edge tests passed. Checked UTC rollover, DST ambiguity, escaping, mobile and desktop navigation, prefilled URLs and downloaded file contents. External provider import was not tested.

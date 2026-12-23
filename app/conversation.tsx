@@ -1,3 +1,4 @@
+import Confirmed from "./confirmed";
 import { useRef, useState } from "react";
 import AiReview from "./ai-review";
 import { ArrowRight, CloudUpload, MessageSquare, ShieldCheck, Upload } from "lucide-react";
@@ -55,7 +56,9 @@ export default function Conversation({ demo }: { demo: boolean }) {
       setNotice("Select the summary above and copy it manually.");
     }
   }
-  if (ai) return <AiReview text={text} back={() => {setAi(false);advance(0);}}/>;
+  function reset(){setText("");setEvent("");setSelected([]);setAi(false);advance(0);}
+  if(step===2&&isSample&&selected.includes(0)&&selected.includes(2)) return <main className="flow glow"><Confirmed fields={{Event:event.trim()||"Design workshop",Date:"Friday",Time:"5 PM",Location:"Room 302",Requirement:"Bring ID"}} back={()=>advance(1)} reset={reset}/></main>;
+  if (ai) return <AiReview reset={reset} text={text} back={() => {setAi(false);advance(0);}}/>;
   return <main className="flow glow">
     <div className="steps">{stages.map((name,i) => <span key={name} aria-current={i === step ? "step" : undefined}>
       {i > 0 && <i/>}<b>{i+1}</b>{name}</span>)}</div>

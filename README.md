@@ -4,7 +4,7 @@ Catch a changed plan before you act on it. Compare messages, inspect the sentenc
 
 ## Week one
 
-The Next.js preview supports local manual review, a fixed fictional workshop comparison and optional AI extraction. Confirm and copy a summary after checking the original wording. Calendar export is still planned.
+The Next.js preview supports local manual review, a fixed fictional workshop comparison and optional AI extraction. Confirm and copy a summary after checking the original wording. The full sample and confirmed Gemini plans support calendar export. Select an exact date, start time and time zone. Verify the editable duration and reminder before opening a provider link or downloading an iCalendar file. Manual message selections remain copy-only.
 
 ## Run locally
 

@@ -30,7 +30,8 @@ test("upload, redact before sending, resolve and confirm",async ({page}) => {
   await expect(page.getByText("Maybe 5 PM?",{exact:true})).toBeVisible();
   await page.getByLabel("5 PM (uncertain)").check();
   await confirm.click();
-  await expect(page.getByText("Time: 5 PM (your choice)")).toBeVisible();
+  await expect(page.getByLabel("Start time")).toHaveValue("17:00");
+  await expect(page.getByText("Chosen by you")).toBeVisible();
 });
 
 test("error, retry, no event and cancellation",async ({page}) => {

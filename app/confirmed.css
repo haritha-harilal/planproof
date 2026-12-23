@@ -1,0 +1,34 @@
+.flow:has(.confirmed) > h1,.form:has(.confirmed)>:not(.confirmed){display:none}
+.form:has(.confirmed){background:none;border:0;box-shadow:none;padding:0}
+.confirmed {max-width:35em;margin:auto;padding-bottom:10em}
+.confirmed .steps b {background:var(--violet);color:white}
+.confirmed h1,.result h2 {display:flex;align-items:center;gap:.45em}
+.confirmed h1 {font-size:2.15em;justify-content:center}
+.confirmed h1 svg {background:#dcf6eb;color:#007853;border-radius:50%;width:1.1em;height:1.1em;padding:.2em}
+.result {max-width:33em;margin:auto;padding:1.2em 1.6em;overflow-wrap:anywhere}
+.result h2 {padding-bottom:.5em;font-size:1.55em}
+.result h2 svg {color:var(--violet);background:#efe7ff;width:1.7em;height:1.7em;padding:.3em;border-radius:.35em;flex:none}
+.result>label,.detail {display:grid;grid-template-columns:1.8em 7em minmax(0,1fr);align-items:center;gap:.6em;border-top:1px solid var(--line);padding:.55em 0;font-weight:650}
+.result svg {width:1.2em;height:1.2em;color:#474660}
+.result input,.result select {border:1px solid #c9b7fa;border-radius:.4em;padding:.22em .4em;max-width:100%;width:auto;margin:0;font-weight:500}
+.result input[type=date]{display:inline-block;margin-left:.3em}
+.result small {display:inline-block;background:#f5f2fb;border-radius:1em;padding:0 .6em;font-weight:500;font-size:.8em}
+.result p {font-size:.85em;font-weight:450;margin-top:.3em}
+.result p[role=alert]{background:#fff2ce;padding:.6em}
+.exports {display:grid;grid-template-columns:1.3fr 1fr;gap:.6em;border-top:1px solid var(--line);padding-top:1em}
+.exports button,.exports a {width:100%;padding:0 .6em;min-height:2.7em}
+.exports .secondary {color:var(--violet);border-color:currentColor}
+.exports svg {color:inherit}
+.options {position:absolute;z-index:5;width:100%;padding:.35em;top:100%;border-radius:.6em;font-size:.9em}
+.options>* {display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.options>*:hover {background:#f4edff}
+@media(max-width:600px){
+.result {padding:1em}
+.result>label,.detail {grid-template-columns:1.3em 5.4em minmax(0,1fr);font-size:.91em;gap:.3em}
+.exports{grid-template-columns:1fr}
+.confirmed h1{font-size:1.65em}
+.confirmed>div:last-child{font-size:.85em}
+.result input[type=date]{margin:0;width:100%}
+}
+.confirmed:has(.options)>div:last-child{margin-top:12em}.confirmed:has(.options){padding-bottom:1em}@media(max-width:600px){.options{position:static;margin-top:.3em}.confirmed:has(.options)>div:last-child{margin-top:2em}}
+.glow::before{pointer-events:none} header{position:relative;z-index:2}

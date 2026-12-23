@@ -1,9 +1,10 @@
+import Confirmed from "./confirmed";
 import { useEffect, useRef, useState } from "react";
 import type { Plan } from "../lib/extraction";
 
-type Props = { text: string; back: () => void };
+type Props = { reset:()=>void; text: string; back: () => void };
 
-export default function AiReview({ text, back }: Props) {
+export default function AiReview({ reset, text, back }: Props) {
   const [draft,setDraft] = useState(text);
   const [plans,setPlans] = useState<Plan[]>();
   const [index,setIndex] = useState(0);
@@ -62,17 +63,17 @@ export default function AiReview({ text, back }: Props) {
               {plans.map((p,i) => <option value={i} key={i}>{i+1}. {p.find(f => f.field==="Event")?.current?.value || p[0].history[0].quote}</option>)}
             </select>
           </label>}
-          <Review key={index} plan={plans[index]} text={draft}/>
+          <Review reset={reset} key={index} plan={plans[index]} text={draft}/>
         </>}
       </>}
     </section>
   </main>;
 }
 
-function Review({ plan,text }: { plan:Plan; text:string }) {
+function Review({ reset,plan,text }: { reset:()=>void; plan:Plan; text:string }) {
   const [choices,setChoices] = useState<Record<string,number>>({});
   const [done,setDone] = useState(false);
-  const [notice,setNotice] = useState("");
+
   const cancelled = plan.find(f => f.field==="Cancellation");
   const blocked = plan.some(f => f.pending && choices[f.field] === undefined);
   const summary = plan.flatMap(f => {
@@ -82,18 +83,14 @@ function Review({ plan,text }: { plan:Plan; text:string }) {
     return fact ? [f.field + ": " + fact.value + (choice !== undefined ? " (your choice)" : "")] : [];
   }).join("\n");
 
-  if (done) return <>
-    <h2>Summary confirmed</h2>
-    <p className="whitespace-pre-wrap my-4">{summary}</p>
-    <div className="footer">
-      <button onClick={() => {setDone(false);setNotice("");}}>Back to review</button>
-      <button className="primary" onClick={async () => {
-        try { await navigator.clipboard.writeText(summary); setNotice("Copied."); }
-        catch { setNotice("Select the summary to copy it manually."); }
-      }}>Copy summary</button>
-    </div>
-    <p role="status">{notice}</p>
-  </>;
+  if(done && !blocked && !cancelled){
+    const fields=Object.fromEntries(plan.flatMap(f=>{
+      const choice=choices[f.field];
+      const fact=choice===undefined?f.current:f.history[choice];
+      return fact?[[f.field,fact.value]]:[];
+    }));
+    return <Confirmed fields={fields} manual={Object.keys(choices)} back={()=>setDone(false)} reset={reset}/>;
+  }
   return <>
     {cancelled && <p role="alert" className="rounded bg-amber-100 p-3">Cancellation detected. Check the original wording before acting. Confirmation is disabled.</p>}
     <p>Check each value against its source. Only details shown here will be included.</p>
