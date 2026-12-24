@@ -76,7 +76,7 @@ export default function Home() {
     <dialog ref={info} aria-labelledby="title">
       <button aria-label="Close" className="float-right" onClick={() => info.current?.close()}><X/></button>
       <h2 id="title">{privacy ? "Privacy" : "How it works"}</h2>
-      {privacy ? <p>Manual review stays in this tab. Optional AI analysis sends approved text to PlanProof and Google Gemini. Use fictional, non-sensitive text only. Google may use free-tier inputs and outputs to improve products, including human review. Returning home clears your local draft.</p> :
+      {privacy ? <p>Manual review stays in this tab. Optional AI analysis sends approved text to PlanProof and Google Gemini. Use fictional, non-sensitive text only. Google may use free-tier inputs and outputs to improve products, including human review. PlanProof does not save chat text. Hosting may log request metadata. Google and Outlook calendar links share event details with the selected provider and may appear in browser history. Returning home clears your local draft.</p> :
         <ol className="list-decimal pl-5"><li>Paste text, choose a .txt file or try the sample.</li><li>Review locally or select fictional text to send to Gemini. Check each proposed detail against the original sentences.</li><li>Resolve uncertainty, confirm the details and copy your summary.</li></ol>}
     </dialog>
   </div>;

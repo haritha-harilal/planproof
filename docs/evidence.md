@@ -62,3 +62,9 @@ Codex (model unavailable) tested Gemini 3.5 Flash-Lite in independent Edge sessi
 Codex (model unavailable) ran the original 30 fictional scenarios through the production route with Gemini 3.5 Flash-Lite on the free tier. After a truncated reminder and an unsupported time attribution, we preserved explicit reminder phrases and clarified sentence attribution without changing the fixtures or grading. The full final run passed 28 immediately and all 30 after three retries for provider 503 responses. See the [per-case results](PlanProof-Gemini-rerun.md) for 150 source references and limitations.
 
 All 48 unit and route tests, 10 mocked browser tests, lint, TypeScript and production build passed. The user authorized publication conditional on all cases and checks passing.
+
+## Hosted quota and privacy preparation
+
+Codex (model unavailable) added aggregate private Blob counters with conditional writes, streamed body limits, Retry-After, explicit adult demo consent, Vercel region restrictions and a deployment allowlist. Reviewed app storage, logging, Google free-service disclosure and calendar sharing. No real chat or live Gemini calls were used in this stage.
+
+The local production build, lint, TypeScript, 55 automated tests and 10 Edge scenarios passed after restarting the preview. Storage and provider responses were mocked. The CLI reported logged out, so live platform configuration and public verification remain pending.

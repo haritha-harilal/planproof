@@ -22,10 +22,12 @@ test("upload, redact before sending, resolve and confirm",async ({page}) => {
   await page.getByLabel("Text to send").fill(text);
   await expect(page.getByText(/Use fictional, non-sensitive text only/)).toBeVisible();
   expect(requests).toHaveLength(0);
+  await expect(page.getByText("Send to Gemini",{exact:true})).toBeDisabled();
+  await page.getByRole("checkbox").check();
   await page.getByText("Send to Gemini",{exact:true}).click();
   const confirm = page.getByText("Confirm summary");
   await expect(confirm).toBeDisabled();
-  expect(requests).toEqual([{text,consent:true}]);
+  expect(requests).toEqual([{text,consent:true,adultDemo:true}]);
   await page.getByText("View source 2").click();
   await expect(page.getByText("Maybe 5 PM?",{exact:true})).toBeVisible();
   await page.getByLabel("5 PM (uncertain)").check();
@@ -47,11 +49,15 @@ test("error, retry, no event and cancellation",async ({page}) => {
   await page.getByText("Try live demo").click();
   await page.locator("#chat").fill(quote);
   await page.getByText("Analyze Plan").click();
+  await expect(page.getByText("Send to Gemini",{exact:true})).toBeDisabled();
+  await page.getByRole("checkbox").check();
   await page.getByText("Send to Gemini",{exact:true}).click();
   await page.getByText("Retry send to Gemini").click();
   await expect(page.getByText(/No event found/)).toBeVisible();
   await page.getByText("Back to input").click();
   await page.getByText("Analyze Plan").click();
+  await expect(page.getByText("Send to Gemini",{exact:true})).toBeDisabled();
+  await page.getByRole("checkbox").check();
   await page.getByText("Send to Gemini",{exact:true}).click();
   await expect(page.getByText(/Cancellation detected/)).toBeVisible();
   await expect(page.getByText("Confirm summary")).toHaveCount(0);
@@ -65,7 +71,7 @@ test("edited sample requires consent and reaches Monday calendar",async({page})=
   let calls=0;
   await page.route("**/api/analyze",route=>{
     calls++;
-    expect(route.request().postDataJSON()).toEqual({text:chat,consent:true});
+    expect(route.request().postDataJSON()).toEqual({text:chat,consent:true,adultDemo:true});
     return route.fulfill({json:{plans:result}});
   });
   await page.goto("/");
@@ -74,6 +80,8 @@ test("edited sample requires consent and reaches Monday calendar",async({page})=
   await page.locator("#chat").fill(chat);
   await page.getByText("Analyze Plan",{exact:true}).click();
   expect(calls).toBe(0);
+  await expect(page.getByText("Send to Gemini",{exact:true})).toBeDisabled();
+  await page.getByRole("checkbox").check();
   await page.getByText("Send to Gemini",{exact:true}).click();
   await page.getByText("View source 2",{exact:true}).click();
   await expect(page.getByText("Leo: Should we bring ID?",{exact:true})).toBeVisible();
@@ -105,6 +113,8 @@ test("invalid source responses stop after one disclosed retry",async({page})=>{
   await page.getByText("Analyze Plan",{exact:true}).click();
   await expect(page.getByText(/may resend this text once/)).toBeVisible();
   expect(calls).toBe(0);
+  await expect(page.getByText("Send to Gemini",{exact:true})).toBeDisabled();
+  await page.getByRole("checkbox").check();
   await page.getByText("Send to Gemini",{exact:true}).click();
   await expect(page.getByText("Unsupported detail")).toBeVisible();
   expect(calls).toBe(2);

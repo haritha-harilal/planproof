@@ -1,0 +1,11 @@
+*
+!app/
+!app/**
+!lib/
+!lib/**
+lib/*.test.ts
+!package.json
+!package-lock.json
+!tsconfig.json
+!postcss.config.mjs
+!next.config.ts

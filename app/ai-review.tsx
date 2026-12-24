@@ -5,6 +5,7 @@ import type { Plan } from "../lib/extraction";
 type Props = { reset:()=>void; text: string; back: () => void };
 
 export default function AiReview({ reset, text, back }: Props) {
+  const [adultDemo,setAdultDemo] = useState(false);
   const [draft,setDraft] = useState(text);
   const [plans,setPlans] = useState<Plan[]>();
   const [index,setIndex] = useState(0);
@@ -22,7 +23,7 @@ export default function AiReview({ reset, text, back }: Props) {
       for(let attempt=0;attempt<2;attempt++){
       const response = await fetch("/api/analyze", {
         method:"POST", headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({text:draft,consent:true}),signal:request.signal,
+        body:JSON.stringify({text:draft,consent:true,adultDemo}),signal:request.signal,
       });
       const result = await response.json();
       if(!response.ok && !attempt && ["source-value","source-index","validation","json","parts"].includes(result.stage)){
@@ -46,19 +47,24 @@ export default function AiReview({ reset, text, back }: Props) {
       {!plans ? <>
         <label>Text to send
           <textarea rows={7} disabled={busy} value={draft} onChange={e => {
-            setDraft(e.target.value); setError("");
+            setAdultDemo(false); setDraft(e.target.value); setError("");
           }}/>
         </label>
         <p>Only the edited text above goes to the PlanProof server and Google Gemini when you choose Send. Your original draft stays here. If the result fails validation, PlanProof may resend this text once. Check AI suggestions against the source.</p>
         <aside className="mt-3 rounded bg-amber-100 p-3 text-sm">
-          <strong>Use fictional, non-sensitive text only.</strong> On the free tier, Google may use inputs and responses to improve its products, and human reviewers may read them. Never send private chats or secrets. Use a project with billing disabled.
+          <strong>Use fictional, non-sensitive text only.</strong> On the free tier, Google may use inputs and responses to improve its products, and human reviewers may read them. Never send private chats or secrets. Hosted AI is limited to adult developer testing in India, the US, Canada, Australia, New Zealand, Japan, Singapore and Brazil. Elsewhere, use manual review.
           {" "}<a className="link" href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">Google terms</a>
         </aside>
+        <label className="mt-3 flex items-center gap-2">
+          <input type="checkbox" className="size-5 shrink-0" checked={adultDemo} disabled={busy}
+            onChange={e=>setAdultDemo(e.target.checked)} />
+          I am 18 or older and testing this demo with fictional text containing no personal or sensitive data.
+        </label>
         <p className="my-3 text-sm">{draft.length.toLocaleString("en-US")} / 12,000 characters</p>
         <p role="status">{busy ? "Checking your plan…" : error}</p>
         <div className="footer">
           <button onClick={back}>{busy ? "Stop waiting" : "Back to input"}</button>
-          <button className="primary" disabled={busy || !draft.trim() || draft.length>12000} onClick={send}>
+          <button className="primary" disabled={!adultDemo || busy || !draft.trim() || draft.length>12000} onClick={send}>
             {error ? "Retry send to Gemini" : "Send to Gemini"}
           </button>
         </div>

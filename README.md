@@ -20,7 +20,17 @@ In the project root, use the ignored `.env.local` file. If absent, copy the blan
 
 Choose **Review Manually** to stay in the browser. **Analyze Plan** opens an editable copy. Use only fictional, non-sensitive material. Under [Google's unpaid service terms](https://ai.google.dev/gemini-api/terms), inputs and responses may be reviewed by people and used for product improvement. **Send to Gemini** submits only the edited copy (up to 12,000 characters) as numbered sentences. The optional event label stays local. PlanProof does not persist chat text. Verify each interpretation before confirming.
 
-Run `npm test` for synthetic unit and route tests. Browser tests mock analysis. No API key is needed for tests. Keep this preview local until access controls, rate limits and a spending policy are in place.
+Run `npm test` for synthetic unit and route tests. Browser tests mock analysis. No API key is needed for tests. Keep the local server on loopback. Its API is for trusted local testing and does not apply the hosted quota.
+
+## Vercel Hobby demo
+
+Use a personal noncommercial Hobby project with automatic system environment variables enabled. Keep the Google project unbilled. Connect a private Vercel Blob store using BLOB_READ_WRITE_TOKEN and set GEMINI_API_KEY as a sensitive production-only secret. Never upload .env.local. Deploy only tracked runtime files. Confirm VERCEL_ENV is production and verify an unauthenticated request without consent cannot reach Gemini before sharing the URL.
+
+The hosted route accepts same-origin JSON and checks Vercel country metadata against a conservative subset of [available regions](https://ai.google.dev/gemini-api/docs/available-regions). Adult developer testers must explicitly confirm fictional, non-sensitive use. Age is self-declared and IP location is approximate. Keep the demo away from underage audiences. Manual review works without AI.
+
+A private conditional write reserves one of four requests per UTC minute and 50 per UTC day across all instances. Every attempt counts, including retries. Only aggregate counts and window numbers are saved. A single caller could exhaust this shared pool. Provider quotas may be lower. If the store is inaccessible or exhausted, AI stops. Check [Blob limits](https://vercel.com/docs/vercel-blob/usage-and-pricing) before release. No paid fallback.
+
+Application code does not save or log chat bodies. Infrastructure may process metadata. Free Gemini submissions can be reviewed by humans. Calendar links include reviewed details in the destination URL. Use a local calendar file if you prefer.
 
 ## Planned release flow
 
