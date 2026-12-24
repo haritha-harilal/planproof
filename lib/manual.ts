@@ -1,8 +1,10 @@
-import {answeredTask,negativeTask,speech} from "./reminder";
+import {answeredTask,directTask,retractsTask} from "./reminder";
 export const labels=["Event","Date","Time","Location","Requirement","Duration","Timezone"] as const;
 export type Draft=Partial<Record<typeof labels[number],string>>;
 
-export function suggest(lines:string[]){
+export function suggest(lines:string[],original=lines,positions?:number[]){
+  const lastRetraction=original.findLastIndex(line=>line.split(/(?<=[.!?])\s+/).some(retractsTask));
+  let answerSource:number|undefined;
   const fields:Draft={};
   const sources:Partial<Record<keyof Draft,number>>={};
   const conflicts=new Set<keyof Draft>();
@@ -29,10 +31,16 @@ export function suggest(lines:string[]){
     put("Location",line.match(/\b(?:Room|Lab|Hall|Studio)\s+[\w-]+\b/i)?.[0]);
     put("Duration",line.match(/\b\d+\s*(?:minutes?|mins?|hours?|hrs?)\b/i)?.[0]);
     put("Timezone",line.match(/\b(?:UTC|GMT|[A-Z]{2,4}T|[A-Za-z_]+\/[A-Za-z_]+)\b/)?.[0]);
-    const answer=speech(lines[index+1]??"").split(/(?<=[.!?])\s/)[0];
-    const task=negativeTask.test(lines[index+1]??"")?undefined:answeredTask(line,answer);
-    const reminder=task??(!uncertain&&!negativeTask.test(line)?line.match(/\bbring [^.!?]+/i)?.[0]:undefined);
-    if(reminder)put("Requirement",reminder.replace(/^b/,"B"),!!task);
+    const pos=positions?.[index]??index;
+    const next=lines[index+1];
+    const adjacent=!positions||positions[index+1]===pos+1;
+    if(pos<lastRetraction)return;
+    const task=next&&adjacent?answeredTask(raw,next.split(/(?<=[.!?])\s+/)[0]):undefined;
+    const reminder=task??(!uncertain?line.split(/(?<=[.!?])\s+/).map(directTask).find(Boolean):undefined);
+    if(reminder){
+      put("Requirement",reminder.replace(/^b/,"B"),!!task);
+      if(sources.Requirement===index)answerSource=task?index+1:undefined;
+    }
   });
-  return {fields,conflicts,sources,cancelled};
+  return {fields,conflicts,sources,cancelled,answerSource};
 }

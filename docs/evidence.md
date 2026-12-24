@@ -78,3 +78,9 @@ Codex (model unavailable) reproduced the full-width checkbox squeezing the label
 Codex (model unavailable) used the approved confirmed and uncertain review designs to pair consented messages with the current plan. Mobile shows exact sources inline. Selected rows highlight evidence, including paired reminders. Manual edits and omissions are explicit. Unresolved choices and cancellations block confirmation. The review now hands off directly to the existing V3 view.
 
 Inspected synthetic screenshots and tested both states at 1440, 390 and 320 pixels with intercepted provider requests. Keyboard selection, edits, omission, manual attribution, paired sources, consent, cancellation and confirmation are covered. Production build, lint, TypeScript, 55 unit and route tests and 19 browser tests passed.
+
+## List reminders and local recovery
+
+Codex (model unavailable) traced the manual omission to a parser that excluded commas. The original failed provider response was not retained. Shared extraction now recognizes explicit item lists with paired question and affirmative reply evidence. The source verifier can derive the literal action independently of model wording in an anchored single-event exchange. Rejected suggestions can be reviewed offline with the original lines selected. Conflicts and cancellations remain visible.
+
+During development, the fictional Tuesday workshop passed both manual review and a live Gemini 3.5 Flash-Lite request with paired sources, 5 PM, Room 405 and the complete three-item reminder. Google link and downloaded ICS contents were checked without calendar writes. Final build, lint, TypeScript, 80 unit and route tests and 22 browser tests passed.

@@ -21,7 +21,7 @@ export default function Conversation({ demo }: { demo: boolean }) {
   const lines = text.split(/\r?\n/).filter(line => line.trim());
   const [edits,setEdits]=useState<Draft>({});
   const picked=lines.filter((_,i)=>selected.includes(i));
-  const {fields,sources,conflicts}=suggest(picked);
+  const {fields,sources,conflicts,answerSource}=suggest(picked,lines,[...selected].sort((a,b)=>a-b));
   const cancelled=suggest(lines).cancelled;
   const details={...fields,...(event.trim()?{Event:event.trim()}:{}),...edits};
   const unresolved=Array.from(conflicts).some(k=>edits[k]===undefined);
@@ -52,7 +52,9 @@ export default function Conversation({ demo }: { demo: boolean }) {
   }
   function reset(){setText("");setEvent("");setSelected([]);setAi(false);advance(0);}
   if(step===2&&!cancelled&&!unresolved) return <main className="flow glow"><Confirmed fields={details} manual={Object.keys(edits)} back={()=>advance(1)} reset={reset}/></main>;
-  if (ai) return <AiReview reset={reset} text={text} back={() => {setAi(false);advance(0);}}/>;
+  if (ai) return <AiReview recover={()=>{
+    setAi(false);setSelected(lines.map((_,i)=>i));setEdits({});advance(1);
+  }} reset={reset} text={text} back={() => {setAi(false);advance(0);}}/>;
   return <main className="flow glow">
     <div className="steps">{stages.map((name,i) => <span key={name} aria-current={i === step ? "step" : undefined}>
       {i > 0 && <i/>}<b>{i+1}</b>{name}</span>)}</div>
@@ -111,7 +113,7 @@ export default function Conversation({ demo }: { demo: boolean }) {
               <input value={details[key]??""} onChange={e=>setEdits({...edits,[key]:e.target.value})}/>
             </label>
             {conflicts.has(key)&&edits[key]===undefined&&<div className="bg-amber-100 p-2">Uncertain {key.toLowerCase()}. Edit above or <button className="link" onClick={()=>setEdits({...edits,[key]:details[key]??""})}>{details[key]?"Keep current value":"Leave out"}</button></div>}
-            {sources[key]!==undefined&&edits[key]===undefined&&!(key==="Event"&&event.trim())&&<small>Source: {picked[sources[key]]}</small>}
+            {sources[key]!==undefined&&edits[key]===undefined&&!(key==="Event"&&event.trim())&&<small>Source: {picked[sources[key]]}{key==="Requirement"&&answerSource!==undefined&&<><br/>Reply: {picked[answerSource]}</>}</small>}
           </div>)}
         </>}
         <div className="footer"><button onClick={() => advance(0)}>Edit input</button>

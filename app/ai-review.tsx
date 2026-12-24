@@ -2,9 +2,9 @@ import Review from "./review";
 import { useEffect, useRef, useState } from "react";
 import type { Plan } from "../lib/extraction";
 
-type Props = { reset:()=>void; text: string; back: () => void };
+type Props = { recover:()=>void; reset:()=>void; text: string; back: () => void };
 
-export default function AiReview({ reset, text, back }: Props) {
+export default function AiReview({ recover, reset, text, back }: Props) {
   const [adultDemo,setAdultDemo] = useState(false);
   const [draft,setDraft] = useState(text);
   const [plans,setPlans] = useState<Plan[]>();
@@ -65,6 +65,7 @@ export default function AiReview({ reset, text, back }: Props) {
         </label>
         <p className="my-3 text-sm">{draft.length.toLocaleString("en-US")} / 12,000 characters</p>
         <p role="status">{busy ? "Checking your plan…" : error}</p>
+        {error&&!busy&&<button className="link my-2" onClick={recover}>Review original messages locally</button>}
         <div className="footer">
           <button onClick={back}>{busy ? "Stop waiting" : "Back to input"}</button>
           <button className="primary" disabled={!adultDemo || busy || !draft.trim() || draft.length>12000} onClick={send}>

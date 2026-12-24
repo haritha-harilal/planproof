@@ -1,5 +1,5 @@
 import {clock} from "./calendar";
-import {answeredTask,negativeTask,speech} from "./reminder";
+import {answeredTask,directTask,negativeTask,retractsTask,speech} from "./reminder";
 import { z } from "zod";
 
 const claim = z.object({
@@ -24,13 +24,6 @@ export function sentences(text: string) {
   })).filter(x => x.quote).map((s,i) => ({...s, source:i+1, end:s.start+s.quote.length}));
 }
 
-// Keep the object of a short, explicit instruction when only the verb was extracted.
-function directTask(quote:string){
-  const action=speech(quote).match(/^(?:please )?(bring [\p{L}\p{N} '-]{1,100})[.!]?$/iu)?.[1];
-  if(!action || negativeTask.test(action) || /\b(if|unless|maybe|perhaps|or|except|instead|might)\b/i.test(action))return;
-  return action;
-}
-
 // Bind model IDs to immutable server-side spans. Never search other sentences for a match.
 export function verifyModel(text:string, data:unknown){
   const sources=sentences(text);
@@ -40,6 +33,20 @@ export function verifyModel(text:string, data:unknown){
     if(sources[c.source-1]&&c.quote!==undefined&&c.quote!==sources[c.source-1].quote)throw Error("source-quote");
   }
   return verify(text,{events:events.map(({claims})=>{
+    // Derive reminders independently from an unambiguous exchange within a single event.
+    // Only replace the model's wording on these two source IDs. Other claims must still verify.
+    const pairs=new Map<number,{question:typeof sources[number];value:string}>();
+    const lastRetraction=sources.findLastIndex(s=>retractsTask(s.quote))+1;
+    const anchored=(id:number)=>claims.some(c=>c.field!=="Requirement"&&c.field!=="Cancellation"&&c.kind==="confirmed"&&c.source===id);
+    if(events.length===1)for(const question of sources){
+      const answer=sources[question.source];
+      if(!answer || question.source<lastRetraction || !anchored(question.source-1) || !anchored(answer.source+1))continue;
+      const value=answeredTask(question.quote,answer.quote);
+      if(value){
+        pairs.set(question.source,{question,value});
+        pairs.set(answer.source,{question,value});
+      }
+    }
     const bound=claims.map(item=>{
       const source=sources[item.source-1];
       if(!source)throw Error("source-index");
@@ -47,6 +54,8 @@ export function verifyModel(text:string, data:unknown){
       if(!value || value.length>250)throw Error("source-value");
       // An answer can cite an action only when its immediately preceding question supplies it.
       if(item.field==="Requirement"){
+        const pair=pairs.get(item.source);
+        if(pair && item.kind!=="conflict")return {...item,...pair.question,value:pair.value};
         const question=sources[item.source-2];
         const task=question&&answeredTask(question.quote,source.quote);
         const token=value.toLowerCase().replace(/[.!]$/,"");
@@ -79,12 +88,8 @@ export function verifyModel(text:string, data:unknown){
             !sources.slice(q.source).some(s=>negativeTask.test(s.quote))){
           bound.push({...q,field:"Requirement",value:direct,kind:"confirmed"});
         }
-        const answer=sources[q.source];
-        const task=answer&&answeredTask(q.quote,answer.quote);
-        if(task&&bound.some(c=>c.source===q.source-1)&&bound.some(c=>c.source===q.source+2)
-            && !sources.slice(answer.source).some(s=>negativeTask.test(s.quote))){
-          bound.push({...q,field:"Requirement",value:task,kind:"confirmed"});
-        }
+        const pair=pairs.get(q.source);
+        if(pair?.question===q)bound.push({...q,field:"Requirement",value:pair.value,kind:"confirmed"});
       }
     }
     return {claims:bound};
@@ -104,7 +109,7 @@ export function verify(text: string, data: unknown) {
       if (item.quote !== text.slice(s.start,s.end)) throw Error("source-quote");
       if (!item.value.trim() || !s.quote.includes(item.value) || item.value.length > 250) throw Error("source-value");
       const tentative = /[?]|\b(maybe|perhaps|might|possibly|tentative|unconfirmed|probably|i think|not sure)\b/i.test(s.quote);
-      return {...item, ...s, kind: tentative ? "uncertain" as const : item.kind};
+      return {...item, ...s, kind: tentative && item.kind!=="conflict" ? "uncertain" as const : item.kind};
     }).filter(f => {
       const key = JSON.stringify([f.field,f.value,f.quote,f.kind]);
       if (seen.has(key)) return false;
@@ -118,9 +123,10 @@ export function verify(text: string, data: unknown) {
       const answer=question && sources[question.source];
       const task=question&&answer&&answeredTask(question.quote,answer.quote);
       if(task && answer && (isReply || task.includes(item.value)) &&
-        !sources.slice(answer.source).some(s=>negativeTask.test(s.quote)&&/bring|needed|required/i.test(s.quote))){
-        return [{...item,...question,value:task,kind:"confirmed" as const,answer}];
+        !sources.slice(answer.source).some(s=>retractsTask(s.quote))){
+        return [{...item,...question,value:task,kind:item.kind==="conflict"?"conflict" as const:"confirmed" as const,answer}];
       }
+      if(/\bbring\b/i.test(item.quote)&&(!directTask(item.quote)||sources.slice(item.source).some(s=>retractsTask(s.quote))))return [];
       if(isReply || negativeTask.test(item.quote) || (question?.quote.includes("?") && /^no\b/i.test(speech(answer?.quote??""))))return [];
       return [{...item,answer:undefined}];
     }).filter((f,i,all)=>all.findIndex(a=>a.field===f.field&&a.source===f.source&&a.value===f.value&&a.kind===f.kind)===i);
