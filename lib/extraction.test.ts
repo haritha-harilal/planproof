@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { POST } from "../app/api/analyze/route";
-import { sentences, verify } from "./extraction";
+import { sentences, verify, verifyModel } from "./extraction";
 
 const text = "Friday at 4 PM in Room 204. Moved to 5 PM. Maybe Room 302?\nFriday at 4 PM in Room 204.";
 const sources = sentences(text);
@@ -122,4 +122,29 @@ it("distinguishes a provider outage from unsupported source evidence",async () =
     stage:"provider-503",error:"Gemini is temporarily unavailable. Try again later or review manually."
   });
   expect(mock).toHaveBeenCalledTimes(1);
+});
+it("binds dotted time to the correct source and retains adjacent affirmative evidence",()=>{
+ const text="Monday workshop at 4 PM.\nShould we bring ID?\nYes. Moved to 3.30 PM.";
+ const make=(value:string,source=4)=>verifyModel(text,{events:[{claims:[
+   {field:"Date",source:1,value:"Monday",kind:"confirmed"},
+   {field:"Time",source,value,kind:"confirmed"}
+ ]}]});
+ const plan=make("3:30 PM")[0];
+ expect(plan.find(f=>f.field==="Time")?.current?.value).toBe("3.30 PM");
+ expect(plan.find(f=>f.field==="Requirement")?.current?.answer?.source).toBe(3);
+ expect(()=>make("3:30 AM")).toThrow("source-value");
+ expect(()=>make("3:30 PM",1)).toThrow("source-value");
+ expect(()=>make("3:30 PM",99)).toThrow("source-index");
+});
+it("does not accept partial room numbers",()=>{
+ expect(()=>verifyModel("Room 302.",{events:[{claims:[{field:"Location",source:1,value:"Room 30",kind:"confirmed"}]}]})).toThrow();
+});
+it("rebinds a task cited against Yes only when the adjacent question supports it",()=>{
+ const check=(q:string,a:string,value:string)=>verifyModel(q+"\n"+a,{events:[{claims:[{field:"Requirement",source:2,value,kind:"confirmed"}]}]});
+ const f=check("Should we bring ID?","Yes.","bring")[0][0].current;
+ expect(f?.value).toBe("bring ID");
+ expect(f?.answer?.source).toBe(2);
+ expect(()=>check("Should we bring ID?","Yes.","bring cash")).toThrow();
+ expect(()=>check("Should we bring ID?","No.","bring")).toThrow();
+ expect(()=>check("Is it Friday?","Yes.","bring")).toThrow();
 });

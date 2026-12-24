@@ -1,3 +1,4 @@
+import {clock} from "./calendar";
 import {answeredTask,negativeTask,speech} from "./reminder";
 import { z } from "zod";
 
@@ -7,6 +8,9 @@ const claim = z.object({
   source: z.number().int(),
   quote: z.string(),
   kind: z.enum(["confirmed", "uncertain", "conflict"]),
+});
+export const modelOutput = z.object({
+  events:z.array(z.object({claims:z.array(claim.omit({quote:true}))})),
 });
 export const extraction = z.object({
   events: z.array(z.object({ claims: z.array(claim) })),
@@ -18,6 +22,57 @@ export function sentences(text: string) {
     start: index + segment.length - segment.trimStart().length,
     quote: segment.trim(),
   })).filter(x => x.quote).map((s,i) => ({...s, source:i+1, end:s.start+s.quote.length}));
+}
+
+// Bind model IDs to immutable server-side spans. Never search other sentences for a match.
+export function verifyModel(text:string, data:unknown){
+  const sources=sentences(text);
+  const {events}=modelOutput.parse(data);
+  const provided=z.object({events:z.array(z.object({claims:z.array(z.object({source:z.number(),quote:z.string().optional()}))}))}).parse(data);
+  for(const event of provided.events)for(const c of event.claims){
+    if(sources[c.source-1]&&c.quote!==undefined&&c.quote!==sources[c.source-1].quote)throw Error("source-quote");
+  }
+  return verify(text,{events:events.map(({claims})=>{
+    const bound=claims.map(item=>{
+      const source=sources[item.source-1];
+      if(!source)throw Error("source-index");
+      const value=item.value.trim();
+      if(!value || value.length>250)throw Error("source-value");
+      // An answer can cite an action only when its immediately preceding question supplies it.
+      if(item.field==="Requirement"){
+        const question=sources[item.source-2];
+        const task=question&&answeredTask(question.quote,source.quote);
+        const token=value.toLowerCase().replace(/[.!]$/,"");
+        if(task && [task.toLowerCase(),"bring",task.slice(6).toLowerCase()].includes(token)){
+          return {...item,...question,value:task};
+        }
+      }
+      let original:string|undefined;
+      if(item.field==="Time" && clock(value)){
+        const matches=source.quote.match(/\b\d{1,2}(?:[:.]\d{2})?\s*[ap]\.?\s*m\b\.?|\b\d{1,2}:\d{2}\b/gi)??[];
+        original=matches.find(m=>clock(m)===clock(value))?.replace(/([ap]m)\.$/i,"$1");
+      } else {
+        const lower=source.quote.toLowerCase();
+        const pos=lower.indexOf(value.toLowerCase());
+        if(pos>=0&&!/[\p{L}\p{N}]/u.test(source.quote[pos-1]??"")&&!/[\p{L}\p{N}]/u.test(source.quote[pos+value.length]??""))
+          original=source.quote.slice(pos,pos+value.length);
+      }
+      if(!original)throw Error("source-value");
+      return {...item,...source,value:original};
+    });
+    // Only associate an omitted task when the exchange is bracketed by this single event.
+    if(events.length===1 && !bound.some(c=>c.field==="Requirement")){
+      for(const q of sources){
+        const answer=sources[q.source];
+        const task=answer&&answeredTask(q.quote,answer.quote);
+        if(task&&bound.some(c=>c.source===q.source-1)&&bound.some(c=>c.source===q.source+2)
+            && !sources.slice(answer.source).some(s=>negativeTask.test(s.quote))){
+          bound.push({...q,field:"Requirement",value:task,kind:"confirmed"});
+        }
+      }
+    }
+    return {claims:bound};
+  })});
 }
 
 export function verify(text: string, data: unknown) {

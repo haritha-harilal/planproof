@@ -19,13 +19,20 @@ export default function AiReview({ reset, text, back }: Props) {
     const request = new AbortController();
     controller.current = request;
     try {
+      for(let attempt=0;attempt<2;attempt++){
       const response = await fetch("/api/analyze", {
         method:"POST", headers:{"Content-Type":"application/json"},
         body:JSON.stringify({text:draft,consent:true}),signal:request.signal,
       });
       const result = await response.json();
+      if(!response.ok && !attempt && ["source-value","source-index","validation","json","parts"].includes(result.stage)){
+        if(request.signal.aborted)return;
+        continue;
+      }
       if (!response.ok) setError(result.error || "Analysis unavailable.");
       else setPlans(result.plans);
+      break;
+      }
     } catch {
       setError("Connection interrupted. Retry or review manually.");
     } finally {
@@ -42,7 +49,7 @@ export default function AiReview({ reset, text, back }: Props) {
             setDraft(e.target.value); setError("");
           }}/>
         </label>
-        <p>Only the edited text above goes to the PlanProof server and Google Gemini when you choose Send. Your original draft stays here. Check AI suggestions against the source.</p>
+        <p>Only the edited text above goes to the PlanProof server and Google Gemini when you choose Send. Your original draft stays here. If the result fails validation, PlanProof may resend this text once. Check AI suggestions against the source.</p>
         <aside className="mt-3 rounded bg-amber-100 p-3 text-sm">
           <strong>Use fictional, non-sensitive text only.</strong> On the free tier, Google may use inputs and responses to improve its products, and human reviewers may read them. Never send private chats or secrets. Use a project with billing disabled.
           {" "}<a className="link" href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">Google terms</a>

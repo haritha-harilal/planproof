@@ -14,7 +14,7 @@ For production checks, run `npm run lint`, `npm run typecheck` and `npm run buil
 
 ## Optional local AI setup
 
-Use a Gemini API project with billing disabled. Check the [free tier and quotas](https://ai.google.dev/gemini-api/docs/pricing) first. PlanProof cannot check the key's billing tier. The server calls [Gemini 3.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite) using the [generateContent REST API](https://ai.google.dev/api/generate-content). There is no automatic retry or model fallback.
+Use a Gemini API project with billing disabled. Check the [free tier and quotas](https://ai.google.dev/gemini-api/docs/pricing) first. PlanProof cannot check the key's billing tier. The server calls [Gemini 3.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite) using the [generateContent REST API](https://ai.google.dev/api/generate-content). After consent the browser may retry invalid model output once. There is no automatic model fallback.
 
 In the project root, use the ignored `.env.local` file. If absent, copy the blank `.env.example` once. Paste the key after `GEMINI_API_KEY=`, save and restart the server. Never put it in a public variable, a screenshot, a chat or a committed file.
 

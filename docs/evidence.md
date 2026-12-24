@@ -52,3 +52,7 @@ Codex (model unavailable) removed the exact sample match after the edited sample
 ## Dotted time and contextual reminders
 
 Codex (model unavailable) reproduced the Monday sample using a mocked bare affirmative and dotted time. The Edge regression checks both source sentences, 15:30 input, Monday, Room 302 and the prefilled Google link with Bring ID. The original first-send failure was not attributable to a specific stage. Error guidance now separates oversized input, source rejection and service failures. All 39 unit and route tests, nine browser tests, lint, TypeScript and production build passed. No live Gemini or provider writes.
+
+## Live Monday verification
+
+Codex (model unavailable) tested Gemini 3.5 Flash-Lite in independent Edge sessions. After correcting the paired source binding, five of five sessions passed without retries. See [per-run results and initial failures](Monday-live.md).

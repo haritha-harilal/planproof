@@ -93,3 +93,19 @@ test("edited sample requires consent and reaches Monday calendar",async({page})=
   expect(instant.toLocaleTimeString("en-GB",{timeZone:zone,hour:"2-digit",minute:"2-digit"})).toBe("15:30");
   expect(calls).toBe(1);
 });
+
+test("invalid source responses stop after one disclosed retry",async({page})=>{
+  let calls=0;
+  await page.route("**/api/analyze",route=>{
+    calls++;
+    return route.fulfill({status:502,json:{stage:"source-value",error:"Unsupported detail"}});
+  });
+  await page.goto("/");
+  await page.getByText("Try live demo").click();
+  await page.getByText("Analyze Plan",{exact:true}).click();
+  await expect(page.getByText(/may resend this text once/)).toBeVisible();
+  expect(calls).toBe(0);
+  await page.getByText("Send to Gemini",{exact:true}).click();
+  await expect(page.getByText("Unsupported detail")).toBeVisible();
+  expect(calls).toBe(2);
+});
