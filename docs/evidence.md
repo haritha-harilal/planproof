@@ -72,3 +72,9 @@ The local production build, lint, TypeScript, 55 automated tests and 10 Edge sce
 ## Consent layout correction
 
 Codex (model unavailable) reproduced the full-width checkbox squeezing the label into a narrow column on the deployed page. Separated checkbox styling from text inputs and aligned a native 20px control with wrapping text. The privacy notice and consent rules remain intact. Added regression tests at 320, 390 and 1440 pixels covering label clicks, keyboard operation, editing and disabled submission. Production build, lint, TypeScript, 55 automated tests and 13 Edge tests passed. No live AI submissions were needed.
+
+## Source-linked review redesign
+
+Codex (model unavailable) used the approved confirmed and uncertain review designs to pair consented messages with the current plan. Mobile shows exact sources inline. Selected rows highlight evidence, including paired reminders. Manual edits and omissions are explicit. Unresolved choices and cancellations block confirmation. The review now hands off directly to the existing V3 view.
+
+Inspected synthetic screenshots and tested both states at 1440, 390 and 320 pixels with intercepted provider requests. Keyboard selection, edits, omission, manual attribution, paired sources, consent, cancellation and confirmation are covered. Production build, lint, TypeScript, 55 unit and route tests and 19 browser tests passed.

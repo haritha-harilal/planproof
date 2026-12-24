@@ -25,12 +25,12 @@ test("upload, redact before sending, resolve and confirm",async ({page}) => {
   await expect(page.getByText("Send to Gemini",{exact:true})).toBeDisabled();
   await page.getByRole("checkbox").check();
   await page.getByText("Send to Gemini",{exact:true}).click();
-  const confirm = page.getByText("Confirm summary");
+  const confirm = page.getByText("Confirm plan");
   await expect(confirm).toBeDisabled();
   expect(requests).toEqual([{text,consent:true,adultDemo:true}]);
-  await page.getByText("View source 2").click();
-  await expect(page.getByText("Maybe 5 PM?",{exact:true})).toBeVisible();
-  await page.getByLabel("5 PM (uncertain)").check();
+  await page.getByRole("button",{name:/Show sources for Time/}).click();
+  await expect(page.locator(".rv-context").getByText("Maybe 5 PM?",{exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Use 5 PM"}).click();
   await confirm.click();
   await expect(page.getByLabel("Start time")).toHaveValue("17:00");
   await expect(page.getByText("Chosen by you")).toBeVisible();
@@ -60,7 +60,7 @@ test("error, retry, no event and cancellation",async ({page}) => {
   await page.getByRole("checkbox").check();
   await page.getByText("Send to Gemini",{exact:true}).click();
   await expect(page.getByText(/Cancellation detected/)).toBeVisible();
-  await expect(page.getByText("Confirm summary")).toHaveCount(0);
+  await expect(page.getByText("Confirm plan")).toHaveCount(0);
 });
 
 test("edited sample requires consent and reaches Monday calendar",async({page})=>{
@@ -83,10 +83,10 @@ test("edited sample requires consent and reaches Monday calendar",async({page})=
   await expect(page.getByText("Send to Gemini",{exact:true})).toBeDisabled();
   await page.getByRole("checkbox").check();
   await page.getByText("Send to Gemini",{exact:true}).click();
-  await page.getByText("View source 2",{exact:true}).click();
+  await page.getByRole("button",{name:/Show sources for Reminder/}).click();
   await expect(page.getByText("Leo: Should we bring ID?",{exact:true})).toBeVisible();
   await expect(page.getByText("Maya: Yes.",{exact:true})).toBeVisible();
-  await page.getByText("Confirm summary").click();
+  await page.getByText("Confirm plan").click();
   await expect(page.getByText("Bring ID",{exact:true})).toBeVisible();
   await expect(page.getByLabel("Start time")).toHaveValue("15:30");
   await expect(page.getByText("Monday",{exact:true})).toBeVisible();
