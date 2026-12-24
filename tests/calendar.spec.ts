@@ -9,8 +9,8 @@ for(const width of [1440,390])test("calendar "+width,async({page},info)=>{
   await chat.fill((await chat.inputValue()).replace("Friday","Monday").replace("5 PM","3:30 PM"));
   await page.context().setOffline(true);
   await page.getByText("Review Manually",{exact:true}).click();
-  for(const i of [0,1,2]) await page.locator("#line"+i).click();
-  await page.getByText("Confirm selection").click();
+
+  await page.getByText("Confirm plan").click();
   await expect(page.getByText("Monday",{exact:true})).toBeVisible();
   await expect(page.getByLabel("Start time")).toHaveValue("15:30");
   await expect(page.getByText("Bring ID",{exact:true})).toBeVisible();

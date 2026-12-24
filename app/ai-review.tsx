@@ -1,22 +1,26 @@
+import ManualReview from "./manual-review";
+import EventChooser from "./event-chooser";
+import {localPlan} from "../lib/events";
 import Review from "./review";
 import { useEffect, useRef, useState } from "react";
 import type { Plan } from "../lib/extraction";
 
-type Props = { recover:()=>void; reset:()=>void; text: string; back: () => void };
+type Props = { draft:string; setDraft:(value:string)=>void; switchEvent?:()=>void; reset:()=>void; text: string; back: () => void };
 
-export default function AiReview({ recover, reset, text, back }: Props) {
+export default function AiReview({draft,setDraft,switchEvent, reset, text, back }: Props) {
   const [adultDemo,setAdultDemo] = useState(false);
-  const [draft,setDraft] = useState(text);
   const [plans,setPlans] = useState<Plan[]>();
-  const [index,setIndex] = useState(0);
+  const [index,setIndex] = useState<number>();
+  const [offline,setOffline]=useState<string>();
   const [busy,setBusy] = useState(false);
+  const [failed,setFailed]=useState(false);
   const [error,setError] = useState("");
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
 
   async function send() {
     setError("");
-    setBusy(true);
+    setBusy(true);setFailed(false);
     const request = new AbortController();
     controller.current = request;
     try {
@@ -30,19 +34,33 @@ export default function AiReview({ recover, reset, text, back }: Props) {
         if(request.signal.aborted)return;
         continue;
       }
-      if (!response.ok) setError(result.error || "Analysis unavailable.");
-      else setPlans(result.plans);
+      if (!response.ok) {setFailed(true);setError(result.error || "Analysis unavailable.");}
+      else {
+        const verified:Plan[]=result.plans;
+        const cancellation=localPlan(draft).find(row=>row.field==="Cancellation");
+        if(cancellation && !verified.some(plan=>plan.some(row=>row.field==="Cancellation"))){
+          setFailed(true);
+          setError("Possible cancellation in the messages. Review locally before proceeding.");
+        }else{
+          setPlans(verified);
+          setIndex(verified.length===1?0:undefined);
+        }
+      }
       break;
       }
     } catch {
-      setError("Connection interrupted. Retry or review manually.");
+      setFailed(true);setError("Connection interrupted. Retry or review manually.");
     } finally {
       setBusy(false);
     }
   }
 
-  if (plans?.length) return <Review key={index} plans={plans} index={index} select={setIndex}
-    text={draft} reset={reset} back={back}/>;
+  if(offline!==undefined)return <ManualReview text={offline} reset={reset} back={back} switchEvent={switchEvent} returnToAI={()=>setOffline(undefined)}/>;
+  if(plans?.length){
+    if(index===undefined)return <EventChooser plans={plans} choose={setIndex} back={()=>setPlans(undefined)}/>;
+    return <Review key={index} plans={plans} index={index} text={draft} reset={reset} back={back}
+      switchEvent={plans.length>1?()=>setIndex(undefined):switchEvent}/>;
+  }
 
   return <main className="flow glow">
     <h1 tabIndex={-1}>{plans ? "Review changes" : "Choose what to share"}</h1>
@@ -64,8 +82,14 @@ export default function AiReview({ recover, reset, text, back }: Props) {
           <span>I am 18 or older and testing this demo with fictional text containing no personal or sensitive data.</span>
         </label>
         <p className="my-3 text-sm">{draft.length.toLocaleString("en-US")} / 12,000 characters</p>
-        <p role="status">{busy ? "Checking your plan…" : error}</p>
-        {error&&!busy&&<button className="link my-2" onClick={recover}>Review original messages locally</button>}
+        <p role="status" className={error?"rv-warning":""}>{busy ? "Checking your plan…" : error}</p>
+        {failed&&!busy&&<div className="recovery">
+          <button className="secondary" onClick={()=>setOffline(text)}>Review original messages locally</button>
+          {draft!==text&&draft.trim()&&(!localPlan(text).some(row=>row.pending||row.field==="Cancellation")?
+            <button className="secondary" onClick={()=>setOffline(draft)}>Review edited text locally</button>:
+            <p>Review the original to check possible conflicts or cancellations. Your edited copy stays here.</p>)}
+        </div>}
+        {switchEvent&&!busy&&<button className="link my-2" onClick={switchEvent}>Switch event</button>}
         <div className="footer">
           <button onClick={back}>{busy ? "Stop waiting" : "Back to input"}</button>
           <button className="primary" disabled={!adultDemo || busy || !draft.trim() || draft.length>12000} onClick={send}>
@@ -74,6 +98,7 @@ export default function AiReview({ recover, reset, text, back }: Props) {
         </div>
       </> : <>
         <button className="link mb-4" onClick={back}>Back to input</button>
+        <button className="secondary w-full mb-3" onClick={()=>setOffline(text)}>Review original messages locally</button>
         <p role="status">No event found. Include the original plan and its updates.</p>
       </>}
     </section>

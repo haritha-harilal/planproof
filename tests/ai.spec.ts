@@ -47,7 +47,7 @@ test("error, retry, no event and cancellation",async ({page}) => {
   });
   await page.goto("/");
   await page.getByText("Try live demo").click();
-  await page.locator("#chat").fill(quote);
+  await page.locator("#chat").fill("Thanks for sharing.");
   await page.getByText("Analyze Plan").click();
   await expect(page.getByText("Send to Gemini",{exact:true})).toBeDisabled();
   await page.getByRole("checkbox").check();
@@ -55,6 +55,7 @@ test("error, retry, no event and cancellation",async ({page}) => {
   await page.getByText("Retry send to Gemini").click();
   await expect(page.getByText(/No event found/)).toBeVisible();
   await page.getByText("Back to input").click();
+  await page.locator("#chat").fill(quote);
   await page.getByText("Analyze Plan").click();
   await expect(page.getByText("Send to Gemini",{exact:true})).toBeDisabled();
   await page.getByRole("checkbox").check();
@@ -76,7 +77,7 @@ test("edited sample requires consent and reaches Monday calendar",async({page})=
   });
   await page.goto("/");
   await page.getByText("Get started").last().click();
-  await page.getByText("Load sample").click();
+  await page.getByLabel("Load sample").selectOption({label:"Workshop reschedule"});
   await page.locator("#chat").fill(chat);
   await page.getByText("Analyze Plan",{exact:true}).click();
   expect(calls).toBe(0);
@@ -126,7 +127,7 @@ for (const width of [320,390,1440]) test("consent wraps beside checkbox at "+wid
   await page.route("**/api/analyze",route=>{ sends++; return route.abort(); });
   await page.goto("/");
   await page.getByText("Get started").last().click();
-  await page.getByText("Load sample").click();
+  await page.getByLabel("Load sample").selectOption({label:"Workshop reschedule"});
   await page.getByText("Analyze Plan",{exact:true}).click();
   const box=page.getByRole("checkbox",{name:/I am 18 or older/});
   const label=page.locator("label span").filter({hasText:"I am 18"});

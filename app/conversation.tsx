@@ -1,35 +1,23 @@
-import {labels,suggest,type Draft} from "../lib/manual";
-import Confirmed from "./confirmed";
+import {samples,splitEvents,localPlan} from "../lib/events";
+import ManualReview from "./manual-review";
+import EventChooser from "./event-chooser";
 import { useRef, useState } from "react";
 import AiReview from "./ai-review";
 import { ArrowRight, CloudUpload, MessageSquare, ShieldCheck, Upload } from "lucide-react";
 
-const sample = "Maya: Friday workshop, 4 PM in Room 204.\nLeo: Should we bring ID?\nMaya: Yes. Moved to 5 PM. Room 302 confirmed.";
-const stages = ["Input", "Review", "Confirm"];
-const titles = ["Add your conversation", "Review your plan", "Plan confirmed"];
+const sample=samples[0][1];
 
 export default function Conversation({ demo }: { demo: boolean }) {
   const [text, setText] = useState(demo ? sample : "");
   const [event, setEvent] = useState("");
   const [upload, setUpload] = useState(false);
+  const [drafts,setDrafts]=useState<Map<string,string>>(new Map());
   const [ai,setAi] = useState(false);
-  const [step, setStep] = useState(0);
+  const [groups,setGroups]=useState<string[]>([]);
+  const [index,setIndex]=useState<number>();
   const [notice, setNotice] = useState("");
-  const [selected, setSelected] = useState<number[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
   const readId = useRef(0);
-  const lines = text.split(/\r?\n/).filter(line => line.trim());
-  const [edits,setEdits]=useState<Draft>({});
-  const picked=lines.filter((_,i)=>selected.includes(i));
-  const {fields,sources,conflicts,answerSource}=suggest(picked,lines,[...selected].sort((a,b)=>a-b));
-  const cancelled=suggest(lines).cancelled;
-  const details={...fields,...(event.trim()?{Event:event.trim()}:{}),...edits};
-  const unresolved=Array.from(conflicts).some(k=>edits[k]===undefined);
-  function advance(next: number) {
-    setNotice("");
-    setStep(next);
-    requestAnimationFrame(() => document.querySelector("h1")?.focus());
-  }
   function switchTab(next: boolean) {
     readId.current++;
     setUpload(next);
@@ -44,23 +32,30 @@ export default function Conversation({ demo }: { demo: boolean }) {
       const content = await file.text();
       if (id !== readId.current) return;
       if (!content.trim() || content.includes("\0")) return setNotice("Choose a nonempty plain text file.");
-      setText(content);
+      setDrafts(new Map());setText(content);
       switchTab(false);
     } catch {
       if (id === readId.current) setNotice("Could not read the file. Try pasting the text.");
     }
   }
-  function reset(){setText("");setEvent("");setSelected([]);setAi(false);advance(0);}
-  if(step===2&&!cancelled&&!unresolved) return <main className="flow glow"><Confirmed fields={details} manual={Object.keys(edits)} back={()=>advance(1)} reset={reset}/></main>;
-  if (ai) return <AiReview recover={()=>{
-    setAi(false);setSelected(lines.map((_,i)=>i));setEdits({});advance(1);
-  }} reset={reset} text={text} back={() => {setAi(false);advance(0);}}/>;
+  function back(){
+    setGroups([]);setIndex(undefined);setNotice("");
+    requestAnimationFrame(()=>document.querySelector("h1")?.focus());
+  }
+  function reset(){setDrafts(new Map());setText("");setEvent("");setUpload(false);back();}
+  function start(useAI:boolean){
+    const parts=splitEvents(text);
+    setGroups(parts);setIndex(parts.length===1?0:undefined);setAi(useAI);
+  }
+  if(groups.length){
+    if(index===undefined)return <EventChooser plans={groups.map(part=>localPlan(part))} choose={setIndex} back={back}/>;
+    const props={text:groups[index],reset,back,switchEvent:groups.length>1?()=>setIndex(undefined):undefined};
+    return ai?<AiReview {...props} draft={drafts.get(props.text)??props.text} setDraft={value=>setDrafts(prev=>new Map(prev).set(props.text,value))}/>:<ManualReview {...props} event={groups.length===1?event.trim():undefined}/>;
+  }
   return <main className="flow glow">
-    <div className="steps">{stages.map((name,i) => <span key={name} aria-current={i === step ? "step" : undefined}>
-      {i > 0 && <i/>}<b>{i+1}</b>{name}</span>)}</div>
-    <h1 tabIndex={-1}>{titles[step]}</h1>
+    <div className="steps"><span aria-current="step"><b>1</b>Input</span><i/><span><b>2</b>Review</span><i/><span><b>3</b>Confirm</span></div>
+    <h1 tabIndex={-1}>Add your conversation</h1>
     <section className="panel form">
-      {step === 0 ? <>
         <div className="tabs">
           <button aria-pressed={!upload} onClick={() => switchTab(false)}><MessageSquare/>Paste or type</button>
           <button aria-pressed={upload} onClick={() => switchTab(true)}><Upload/>Upload chat</button>
@@ -79,12 +74,18 @@ export default function Conversation({ demo }: { demo: boolean }) {
           <small>Text files (.txt) up to 100 KB. Replaces the current conversation.</small>
         </div> : <>
           <div className="flex justify-between"><label htmlFor="chat">Conversation</label>
-            <button className="link" onClick={() => {setText(sample);setNotice("");}}>Load sample</button>
+            <select aria-label="Load sample" className="sample-select" value="" onChange={e=>{
+              const item=samples[Number(e.target.value)];
+              if(item){setDrafts(new Map());setText(item[1]);setEvent("");setNotice(item[0]+" loaded. You can edit the messages.");}
+            }}>
+              <option value="" disabled>Load sample</option>
+              {samples.map(([title],i)=><option key={title} value={i}>{title}</option>)}
+            </select>
           </div>
-          <textarea id="chat" rows={4} placeholder="Paste messages here, one per line" value={text} onChange={e => setText(e.target.value)}/>
+          <textarea id="chat" rows={4} placeholder="Paste messages here, one per line" value={text} onChange={e => {setDrafts(new Map());setText(e.target.value)}}/>
           <div className="flex justify-between gap-3 text-sm">
             <span>Analyze with Gemini after consent, or review privately on this device.</span>
-            <button className="link" onClick={() => setText("")}>Clear</button>
+            <button className="link" onClick={() => {setDrafts(new Map());setText("")}}>Clear</button>
           </div>
         </>}
         <label className="block mt-4">Event (optional)
@@ -92,33 +93,9 @@ export default function Conversation({ demo }: { demo: boolean }) {
         </label>
         <div className="footer">
           <small className="flex items-center gap-2"><ShieldCheck color="#6800ff"/>Remove private details before reviewing.</small>
-          <button className="primary" disabled={upload || !text.trim()} onClick={() => {
-            setAi(true);
-            requestAnimationFrame(() => document.querySelector("h1")?.focus());
-          }}>Analyze Plan <ArrowRight/></button>
-          <button className="secondary" disabled={upload || !text.trim()} onClick={() => {
-            setSelected([]);setEdits({});advance(1);
-          }}>Review Manually</button>
+          <button className="primary" disabled={upload || !text.trim()} onClick={()=>start(true)}>Analyze Plan <ArrowRight/></button>
+          <button className="secondary" disabled={upload || !text.trim()} onClick={()=>start(false)}>Review Manually</button>
         </div>
-      </> : <>
-        <p>Select the messages that describe this event. Nothing is sent to Gemini.</p>
-        {lines.map((line,i) => <button key={i} id={"line"+i} aria-pressed={selected.includes(i)}
-          className="block w-full my-2 p-3 rounded-lg text-left bg-gray-50 aria-pressed:bg-violet-100 aria-pressed:text-violet-900"
-          onClick={() => {setEdits({});setSelected(selected.includes(i) ? selected.filter(n => n !== i) : [...selected,i]);}}>{line}</button>)}
-        {cancelled?<p role="alert">Possible cancellation detected. Check the conversation before proceeding. Export is disabled.</p>:!!picked.length&&<>
-          <h2>Check event details</h2>
-          <p className="text-sm">These are local suggestions. Changing selected messages resets edits. Leave unknown fields blank.</p>
-          {labels.map(key=><div key={key} className="mt-3">
-            <label>{key==="Requirement"?"Reminder":key}
-              <input value={details[key]??""} onChange={e=>setEdits({...edits,[key]:e.target.value})}/>
-            </label>
-            {conflicts.has(key)&&edits[key]===undefined&&<div className="bg-amber-100 p-2">Uncertain {key.toLowerCase()}. Edit above or <button className="link" onClick={()=>setEdits({...edits,[key]:details[key]??""})}>{details[key]?"Keep current value":"Leave out"}</button></div>}
-            {sources[key]!==undefined&&edits[key]===undefined&&!(key==="Event"&&event.trim())&&<small>Source: {picked[sources[key]]}{key==="Requirement"&&answerSource!==undefined&&<><br/>Reply: {picked[answerSource]}</>}</small>}
-          </div>)}
-        </>}
-        <div className="footer"><button onClick={() => advance(0)}>Edit input</button>
-          <button className="primary" disabled={!selected.length||cancelled||unresolved||!details.Event?.trim()} onClick={() => advance(2)}>Confirm selection</button></div>
-      </>}
       <p role="status">{notice}</p>
     </section>
   </main>;

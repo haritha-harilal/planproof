@@ -1,5 +1,6 @@
+export const cleanExport=(line:string)=>line.replace(/^[\u200e\u200f]?(?:\[\d[^\]]{1,54}\]\s*|\d{1,4}[./-]\d{1,2}[./-]\d{1,4},?\s+\d{1,2}:\d\d(?:\s*[ap]m)?\s+-\s+)/i,"");
 export function speech(line:string){
-  return line.replace(/^[^:\n]{1,32}:\s+/,"").trim();
+  return cleanExport(line).replace(/^[^:\n]{1,32}:\s+/,"").trim();
 }
 
 export const negativeTask=/\b(?:no|not|never|don['’]t|won['’]t|isn['’]t|aren['’]t|skip|without|instead|optional|unnecessary|forget|cancelled|canceled)\b/i;
@@ -18,12 +19,21 @@ export function directTask(quote:string){
   return action(speech(quote).match(/^(?:please\s+)?(bring [^.!?]+)[.!]?$/i)?.[1]);
 }
 
-export function answeredTask(question:string,answer:string){
+export function questionTask(question:string){
   const match=speech(question).match(/^(?:should|must|can|do) (?:we|i) (?:need to )?(bring [^?!]+)\?$/i);
-  if(!match || !/^yes[.!]?$/i.test(speech(answer)))return;
-  const speaker=(s:string)=>s.match(/^([^:\n]{1,32}):\s+/)?.[1].trim().toLowerCase();
+  return action(match?.[1]);
+}
+
+export function unanswered(question:string,reply:string){
+  if(/^(?:yes|no|nope|nah|ok|okay|sure|yep|yeah|not needed|don.t|skip|please do)\b/i.test(speech(reply)) || negativeTask.test(reply))return;
+  return questionTask(question);
+}
+
+export function answeredTask(question:string,answer:string){
+  if(!/^yes[.!]?$/i.test(speech(answer)))return;
+  const speaker=(s:string)=>cleanExport(s).match(/^([^:\n]{1,32}):\s+/)?.[1].trim().toLowerCase();
   if(speaker(question)&&speaker(question)===speaker(answer))return;
-  return action(match[1]);
+  return questionTask(question);
 }
 
 export function retractsTask(line:string){

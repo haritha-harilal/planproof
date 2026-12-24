@@ -15,7 +15,7 @@ Use confirmed for explicit facts and explicit replacements only, uncertain for g
 Do not combine separate facts into a title. Use only event words from the sentence. For each sentence emit only facts explicitly written in that sentence. An update must never repeat a prior value under the update's source number. Keep the prior value under its own original source number only.
 Check every value against the cited sentence before returning. Preserve complete action phrases including their objects. For example, an instruction to pack a coat should include the object, not just the verb.
 Extract explicit time zone names separately as Timezone. Keep the clock value separate from the zone. Never infer a zone.
-For a direct affirmative reply to a bring question use the exact action from the question as Requirement and cite the question. Preserve all list items, articles, commas and conjunctions verbatim in one claim. If you cannot copy the exact phrase, omit that requirement. Never use a bare reply as a task. Preserve dotted times verbatim.
+An unanswered bring question is an uncertain Requirement. Cite the question and use its literal action. Never treat an unrelated update as a yes. For a direct affirmative reply to a bring question use the exact action from the question as Requirement and cite the question. Preserve all list items, articles, commas and conjunctions verbatim in one claim. If you cannot copy the exact phrase, omit that requirement. Never use a bare reply as a task. Preserve dotted times verbatim.
 Use Cancellation only for actual or possible cancellation of this event, never for a reschedule. Include the cancellation wording as value.`;
 
 function reply(data: object, status = 200) {

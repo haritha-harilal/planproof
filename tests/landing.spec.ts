@@ -19,8 +19,8 @@ for (const width of [1440, 960, 390, 320]) {
     await expect(page.getByLabel("Conversation",{exact:true})).toHaveValue(/Maya/);
     await page.screenshot({path: info.outputPath("input-" + width + ".png"), fullPage:true});
     await button("Review Manually").click();
-    for(const i of [0,1,2])await page.locator("#line"+i).click();
-    await button("Confirm selection").click();
+
+    await button("Confirm plan").click();
     await expect(page.getByRole("main")).toContainText("Room 302");
     await button("PlanProof home").click();
     await button("Get started").click();
@@ -31,9 +31,10 @@ for (const width of [1440, 960, 390, 320]) {
     await expect(page.getByRole("status")).toContainText(".txt");
     await file.setInputFiles({name:"test.txt",mimeType:"text/plain",buffer:Buffer.from("Meet at noon")});
     await button("Review Manually").click();
-    await button("Meet at noon").click();
-    await page.getByLabel("Event",{exact:true}).fill("Meet at noon");
-    await button("Confirm selection").click();
+    await button("Edit Event").click();
+    await page.getByLabel("New Event",{exact:true}).fill("Meet at noon");
+    await button("Save").click();
+    await button("Confirm plan").click();
     await expect(page.getByRole("main")).toContainText("Meet at noon");
   });
 }

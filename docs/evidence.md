@@ -84,3 +84,9 @@ Inspected synthetic screenshots and tested both states at 1440, 390 and 320 pixe
 Codex (model unavailable) traced the manual omission to a parser that excluded commas. The original failed provider response was not retained. Shared extraction now recognizes explicit item lists with paired question and affirmative reply evidence. The source verifier can derive the literal action independently of model wording in an anchored single-event exchange. Rejected suggestions can be reviewed offline with the original lines selected. Conflicts and cancellations remain visible.
 
 During development, the fictional Tuesday workshop passed both manual review and a live Gemini 3.5 Flash-Lite request with paired sources, 5 PM, Room 405 and the complete three-item reminder. Google link and downloaded ICS contents were checked without calendar writes. Final build, lint, TypeScript, 80 unit and route tests and 22 browser tests passed.
+
+## Shared review and event choice
+
+Codex (model unavailable) added the seven editable sample scenarios and event selection for recognized message groups and provider results. Manual review now runs in the browser using the same source-linked review layout. Unanswered requirements need an explicit decision. Editing the schedule resets past-event acknowledgement, and an export menu closes when the start time passes. Original and edited messages remain available locally after failed requests. A possible cancellation omitted by the provider requires local review.
+
+Production build, lint, TypeScript, 88 unit and API tests and 32 browser tests passed. Synthetic browser coverage includes desktop and mobile, both reminder decisions and exports, file uploads, switching events, local recovery and a simulated clock. Local grouping uses event vocabulary and message order. Ambiguous chat boundaries still need human review.

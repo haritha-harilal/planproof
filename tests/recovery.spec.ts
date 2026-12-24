@@ -17,15 +17,17 @@ for(const suffix of ["","Maybe Room 407?","Workshop cancelled."]){
     await page.getByRole("checkbox").check();
     await page.getByText("Send to Gemini",{exact:true}).click();
     await page.getByRole("button",{name:"Review original messages locally"}).press("Enter");
-    await expect(page.locator("#line1")).toHaveAttribute("aria-pressed","true");
-    const confirm=page.getByText("Confirm selection");
+    await page.getByText("Choose source messages").click();
+    await expect(page.locator("#line1")).toBeChecked();
+    const confirm=page.getByText("Confirm plan");
     if(suffix){
-      await expect(confirm).toBeDisabled();
-      if(suffix.startsWith("Maybe"))await expect(page.getByLabel("Reminder")).toHaveValue("Bring a notebook, pen and ID");
-      await expect(page.getByText(suffix.startsWith("Maybe")?/Uncertain location/:/Possible cancellation/)).toBeVisible();
+      if(suffix.startsWith("Maybe"))await expect(confirm).toBeDisabled();
+      else await expect(confirm).toHaveCount(0);
+      if(suffix.startsWith("Maybe"))await expect(page.locator("#detail-Requirement")).toContainText("Bring a notebook, pen and ID");
+      await expect(page.getByText(suffix.startsWith("Maybe")?/Room 407 is unconfirmed/:/Cancellation detected/)).toBeVisible();
     }else{
-      await expect(page.getByLabel("Reminder")).toHaveValue("Bring a notebook, pen and ID");
-      await expect(page.getByText(/Reply: Maya: Yes/)).toBeVisible();
+      await expect(page.locator("#detail-Requirement")).toContainText("Bring a notebook, pen and ID");
+      await expect(page.locator(".local-lines").getByText(/Maya: Yes/)).toBeVisible();
       await confirm.click();
       await expect(page.getByLabel("Start time")).toHaveValue("17:00");
       await expect(page.getByText("Tuesday",{exact:true})).toBeVisible();

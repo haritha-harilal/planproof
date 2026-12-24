@@ -1,5 +1,5 @@
 import {clock} from "./calendar";
-import {answeredTask,directTask,negativeTask,retractsTask,speech} from "./reminder";
+import {answeredTask,unanswered,directTask,negativeTask,retractsTask,speech} from "./reminder";
 import { z } from "zod";
 
 const claim = z.object({
@@ -47,6 +47,15 @@ export function verifyModel(text:string, data:unknown){
         pairs.set(answer.source,{question,value});
       }
     }
+
+    // Single-event chat only. Unanswered questions are options, never confirmed facts.
+    const questions=new Map<number,string>();
+    if(events.length===1 && claims.some(c=>c.field!=="Requirement"&&c.field!=="Cancellation")){
+      for(const q of sources){
+        const task=unanswered(q.quote,sources[q.source]?.quote??"");
+        if(task && q.source>lastRetraction && !pairs.has(q.source))questions.set(q.source,task);
+      }
+    }
     const bound=claims.map(item=>{
       const source=sources[item.source-1];
       if(!source)throw Error("source-index");
@@ -54,6 +63,8 @@ export function verifyModel(text:string, data:unknown){
       if(!value || value.length>250)throw Error("source-value");
       // An answer can cite an action only when its immediately preceding question supplies it.
       if(item.field==="Requirement"){
+        const questionValue=questions.get(item.source);
+        if(questionValue && item.kind!=="conflict")return {...item,...source,value:questionValue,kind:"uncertain" as const};
         const pair=pairs.get(item.source);
         if(pair && item.kind!=="conflict")return {...item,...pair.question,value:pair.value};
         const question=sources[item.source-2];
@@ -92,6 +103,11 @@ export function verifyModel(text:string, data:unknown){
         if(pair?.question===q)bound.push({...q,field:"Requirement",value:pair.value,kind:"confirmed"});
       }
     }
+
+    for(const [source,value] of questions){
+      if(!bound.some(c=>c.field==="Requirement"&&c.source>=source))
+        bound.push({...sources[source-1],field:"Requirement",value,kind:"uncertain"});
+    }
     return {claims:bound};
   })});
 }
@@ -126,6 +142,10 @@ export function verify(text: string, data: unknown) {
         !sources.slice(answer.source).some(s=>retractsTask(s.quote))){
         return [{...item,...question,value:task,kind:item.kind==="conflict"?"conflict" as const:"confirmed" as const,answer}];
       }
+
+      const pending=question && unanswered(question.quote,answer?.quote??"");
+      if(pending && !isReply && !sources.slice(question.source).some(s=>retractsTask(s.quote)))
+        return [{...item,value:pending,kind:item.kind==="conflict"?"conflict" as const:"uncertain" as const,answer:undefined}];
       if(/\bbring\b/i.test(item.quote)&&(!directTask(item.quote)||sources.slice(item.source).some(s=>retractsTask(s.quote))))return [];
       if(isReply || negativeTask.test(item.quote) || (question?.quote.includes("?") && /^no\b/i.test(speech(answer?.quote??""))))return [];
       return [{...item,answer:undefined}];
