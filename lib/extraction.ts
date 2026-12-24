@@ -24,6 +24,13 @@ export function sentences(text: string) {
   })).filter(x => x.quote).map((s,i) => ({...s, source:i+1, end:s.start+s.quote.length}));
 }
 
+// Keep the object of a short, explicit instruction when only the verb was extracted.
+function directTask(quote:string){
+  const action=speech(quote).match(/^(?:please )?(bring [\p{L}\p{N} '-]{1,100})[.!]?$/iu)?.[1];
+  if(!action || negativeTask.test(action) || /\b(if|unless|maybe|perhaps|or|except|instead|might)\b/i.test(action))return;
+  return action;
+}
+
 // Bind model IDs to immutable server-side spans. Never search other sentences for a match.
 export function verifyModel(text:string, data:unknown){
   const sources=sentences(text);
@@ -58,11 +65,20 @@ export function verifyModel(text:string, data:unknown){
           original=source.quote.slice(pos,pos+value.length);
       }
       if(!original)throw Error("source-value");
+      if(item.field==="Requirement"){
+        const action=directTask(source.quote);
+        if(action && action.toLowerCase().includes(original.toLowerCase()))original=action;
+      }
       return {...item,...source,value:original};
     });
     // Only associate an omitted task when the exchange is bracketed by this single event.
     if(events.length===1 && !bound.some(c=>c.field==="Requirement")){
       for(const q of sources){
+        const direct=directTask(q.quote);
+        if(direct && bound.some(c=>c.source===q.source-1 && c.kind==="confirmed") &&
+            !sources.slice(q.source).some(s=>negativeTask.test(s.quote))){
+          bound.push({...q,field:"Requirement",value:direct,kind:"confirmed"});
+        }
         const answer=sources[q.source];
         const task=answer&&answeredTask(q.quote,answer.quote);
         if(task&&bound.some(c=>c.source===q.source-1)&&bound.some(c=>c.source===q.source+2)

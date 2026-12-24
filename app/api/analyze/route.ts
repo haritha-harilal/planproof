@@ -11,7 +11,8 @@ For each event return chronological claims including original facts and later ch
 Return the source number from the supplied sentence. Do not repeat the quote. Each value must be a short verbatim substring of that quote.
 Never invent, reformat, translate or infer missing fields. Omit unchanged references like same room.
 Use confirmed for explicit facts and explicit replacements only, uncertain for guesses or questions, conflict for contradictory or ambiguously ordered updates. Ignore repeated and stale messages.
-Do not combine separate facts into a title. Use only event words from the sentence. Include older and updated times and locations.
+Do not combine separate facts into a title. Use only event words from the sentence. For each sentence emit only facts explicitly written in that sentence. An update must never repeat a prior value under the update's source number. Keep the prior value under its own original source number only.
+Check every value against the cited sentence before returning. Preserve complete action phrases including their objects. For example, an instruction to pack a coat should include the object, not just the verb.
 Extract explicit time zone names separately as Timezone. Keep the clock value separate from the zone. Never infer a zone.
 For a direct affirmative reply to a bring question use the exact action from the question as Requirement and cite the question. Never use a bare reply as a task. Preserve dotted times verbatim.
 Use Cancellation only for actual or possible cancellation of this event, never for a reschedule. Include the cancellation wording as value.`;

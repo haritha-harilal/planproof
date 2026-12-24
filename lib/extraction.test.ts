@@ -148,3 +148,25 @@ it("rebinds a task cited against Yes only when the adjacent question supports it
  expect(()=>check("Should we bring ID?","No.","bring")).toThrow();
  expect(()=>check("Is it Friday?","Yes.","bring")).toThrow();
 });
+it("retains the object of a direct reminder through location changes",()=>{
+  const original={field:"Location",source:1,value:"Hall A",kind:"confirmed"};
+  const updated={...original,source:3,value:"Hall B"};
+  for(const value of ["Bring","ID","Bring ID",""]){
+    const claims=[original,updated];
+    if(value)claims.push({field:"Requirement",source:2,value,kind:"confirmed"});
+    const result=verifyModel("Meet in Hall A. Bring ID. Moved to Hall B.",{events:[{claims}]})[0];
+    expect(result.find(f=>f.field==="Requirement")?.current).toMatchObject({value:"Bring ID",source:2});
+  }
+});
+it.each(["Do not bring ID.","Bring ID if needed.","Bring ID?","Bring ID or cash."])("does not infer a definite reminder from %s",quote=>{
+  const claims=[{field:"Location",source:1,value:"Hall A",kind:"confirmed"}];
+  expect(verifyModel("Meet in Hall A. "+quote,{events:[{claims}]})[0].some(f=>f.field==="Requirement")).toBe(false);
+});
+it("rejects an old time copied into a new source even if the update is also correct",()=>{
+  const text="Practice at 8 AM. Moved to 10 AM.";
+  const old={field:"Time",value:"8 AM",source:1,kind:"confirmed"};
+  const next={...old,value:"10 AM",source:2};
+  const check=(claims:typeof old[])=>verifyModel(text,{events:[{claims}]});
+  expect(()=>check([old,{...old,source:2},next])).toThrow("source-value");
+  expect(check([old,next])[0][0].current?.value).toBe("10 AM");
+});

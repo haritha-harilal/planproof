@@ -56,3 +56,9 @@ Codex (model unavailable) reproduced the Monday sample using a mocked bare affir
 ## Live Monday verification
 
 Codex (model unavailable) tested Gemini 3.5 Flash-Lite in independent Edge sessions. After correcting the paired source binding, five of five sessions passed without retries. See [per-run results and initial failures](Monday-live.md).
+
+## Calendar and Gemini release verification
+
+Codex (model unavailable) ran the original 30 fictional scenarios through the production route with Gemini 3.5 Flash-Lite on the free tier. After a truncated reminder and an unsupported time attribution, we preserved explicit reminder phrases and clarified sentence attribution without changing the fixtures or grading. The full final run passed 28 immediately and all 30 after three retries for provider 503 responses. See the [per-case results](PlanProof-Gemini-rerun.md) for 150 source references and limitations.
+
+All 48 unit and route tests, 10 mocked browser tests, lint, TypeScript and production build passed. The user authorized publication conditional on all cases and checks passing.
