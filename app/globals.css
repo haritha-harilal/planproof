@@ -67,7 +67,7 @@ dialog::backdrop { background:#19132b66 }
 .tabs, .footer { display:flex; gap:1em; align-items:center; border-bottom:1px solid var(--line); margin-bottom:1em }
 .tabs button { display:flex; gap:.6em; align-items:center; padding:0 .8em .7em; border-bottom:3px solid transparent }
 .tabs [aria-pressed=true] { color:var(--violet); border-color:currentColor }
-textarea,input { padding:.65em .85em; border:1px solid #aaaabc; border-radius:.45em; display:block; width:100%; margin:.4em 0; letter-spacing:normal; font-weight:400 }
+textarea,input:not([type=checkbox]) { padding:.65em .85em; border:1px solid #aaaabc; border-radius:.45em; display:block; width:100%; margin:.4em 0; letter-spacing:normal; font-weight:400 }
 textarea { resize:vertical; min-height:7.5em }
 .footer { border:0; border-top:1px solid var(--line); margin:1.5em 0 0; padding-top:1em; justify-content:space-between; flex-wrap:wrap }
 .drop { border:1px dashed #ac76ff; border-radius:.6em; background:#faf6ff; display:grid; justify-items:center; gap:.5em; padding:1.2em; text-align:center }
@@ -99,5 +99,13 @@ h1 { font-size:min(12.2vw,3.9em) }
 
 @media(max-width:760px){ textarea { min-height:12em } }
 .form input[type=radio] { width:1.15em; height:1.15em; accent-color:var(--violet); flex-shrink:0 }
+.form .demo-consent {
+  display:grid; grid-template-columns:20px minmax(0,1fr); gap:.65rem;
+  align-items:start; margin-top:1rem; text-align:left; cursor:pointer; font-weight:550;
+}
+.demo-consent input[type=checkbox] {
+  width:20px; height:20px; margin:.12em 0 0; padding:0;
+  accent-color:var(--violet); cursor:pointer;
+}
 .form summary { cursor:pointer }
 .form select { color:inherit }

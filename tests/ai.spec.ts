@@ -119,3 +119,38 @@ test("invalid source responses stop after one disclosed retry",async({page})=>{
   await expect(page.getByText("Unsupported detail")).toBeVisible();
   expect(calls).toBe(2);
 });
+
+for (const width of [320,390,1440]) test("consent wraps beside checkbox at "+width,async({page})=>{
+  await page.setViewportSize({width,height:844});
+  let sends=0;
+  await page.route("**/api/analyze",route=>{ sends++; return route.abort(); });
+  await page.goto("/");
+  await page.getByText("Get started").last().click();
+  await page.getByText("Load sample").click();
+  await page.getByText("Analyze Plan",{exact:true}).click();
+  const box=page.getByRole("checkbox",{name:/I am 18 or older/});
+  const label=page.locator("label span").filter({hasText:"I am 18"});
+  const send=page.getByRole("button",{name:"Send to Gemini"});
+  await expect(box).toBeVisible();
+  await page.evaluate(()=>document.fonts.ready);
+  const control=(await box.boundingBox())!;
+  const text=(await label.boundingBox())!;
+  expect(control.width).toBe(20);
+  expect(control.height).toBe(20);
+  expect(text.x).toBeGreaterThan(control.x+control.width);
+  expect(Math.abs(text.y-control.y)).toBeLessThan(8);
+  expect(text.width).toBeGreaterThan(Math.min(width*.6,500));
+  expect(text.x+text.width).toBeLessThanOrEqual(width);
+  expect(text.height).toBeLessThan(width<400?180:80);
+  await expect(send).toBeDisabled();
+  await label.click();
+  await expect(send).toBeEnabled();
+  await box.press("Space");
+  await expect(send).toBeDisabled();
+  await box.check();
+  await expect(send).toBeEnabled();
+  await page.getByLabel("Text to send").fill("New demo");
+  await expect(box).not.toBeChecked();
+  await expect(send).toBeDisabled();
+  expect(sends).toBe(0);
+});

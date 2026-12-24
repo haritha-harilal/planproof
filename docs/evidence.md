@@ -68,3 +68,7 @@ All 48 unit and route tests, 10 mocked browser tests, lint, TypeScript and produ
 Codex (model unavailable) added aggregate private Blob counters with conditional writes, streamed body limits, Retry-After, explicit adult demo consent, Vercel region restrictions and a deployment allowlist. Reviewed app storage, logging, Google free-service disclosure and calendar sharing. No real chat or live Gemini calls were used in this stage.
 
 The local production build, lint, TypeScript, 55 automated tests and 10 Edge scenarios passed after restarting the preview. Storage and provider responses were mocked. The CLI reported logged out, so live platform configuration and public verification remain pending.
+
+## Consent layout correction
+
+Codex (model unavailable) reproduced the full-width checkbox squeezing the label into a narrow column on the deployed page. Separated checkbox styling from text inputs and aligned a native 20px control with wrapping text. The privacy notice and consent rules remain intact. Added regression tests at 320, 390 and 1440 pixels covering label clicks, keyboard operation, editing and disabled submission. Production build, lint, TypeScript, 55 automated tests and 13 Edge tests passed. No live AI submissions were needed.

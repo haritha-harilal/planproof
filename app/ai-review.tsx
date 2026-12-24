@@ -55,10 +55,10 @@ export default function AiReview({ reset, text, back }: Props) {
           <strong>Use fictional, non-sensitive text only.</strong> On the free tier, Google may use inputs and responses to improve its products, and human reviewers may read them. Never send private chats or secrets. Hosted AI is limited to adult developer testing in India, the US, Canada, Australia, New Zealand, Japan, Singapore and Brazil. Elsewhere, use manual review.
           {" "}<a className="link" href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer">Google terms</a>
         </aside>
-        <label className="mt-3 flex items-center gap-2">
-          <input type="checkbox" className="size-5 shrink-0" checked={adultDemo} disabled={busy}
+        <label className="demo-consent">
+          <input type="checkbox" checked={adultDemo} disabled={busy}
             onChange={e=>setAdultDemo(e.target.checked)} />
-          I am 18 or older and testing this demo with fictional text containing no personal or sensitive data.
+          <span>I am 18 or older and testing this demo with fictional text containing no personal or sensitive data.</span>
         </label>
         <p className="my-3 text-sm">{draft.length.toLocaleString("en-US")} / 12,000 characters</p>
         <p role="status">{busy ? "Checking your plan…" : error}</p>
