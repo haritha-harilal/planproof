@@ -19,6 +19,7 @@ export default function Confirmed({fields,manual=[],back,reset}:{fields:Details;
   const [ack,setAck]=useState(false);
   const date=override??calendarDate(fields.Date,time,zone,reference);
   const inferred=override===undefined && date && !/\d/.test(fields.Date||"");
+  const trigger=useRef<HTMLButtonElement>(null);
   const heading=useRef<HTMLHeadingElement>(null);
   useEffect(()=>{heading.current?.focus()},[]);
   const duration=Number(preset==="custom"?custom:preset);
@@ -51,7 +52,7 @@ export default function Confirmed({fields,manual=[],back,reset}:{fields:Details;
       a.download="PlanProof.ics"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),30000);setOpen(false);
     }catch{setMessage("Download failed. Copy your summary instead.");}
   }
-  return <div className="confirmed" onChange={e=>{setOpen(false);setMessage("");if((e.target as HTMLInputElement).type!=="checkbox")setAck(false)}} onKeyDown={e=>{if(e.key==="Escape")setOpen(false)}}>
+  return <div className="confirmed" onChange={e=>{setOpen(false);setMessage("");if((e.target as HTMLInputElement).type!=="checkbox")setAck(false)}} onKeyDown={e=>{if(open && e.key==="Escape"){setOpen(false);trigger.current?.focus()}}}>
     <div className="steps"><span><b>✓</b> Input</span><i/><span><b>✓</b> Review</span><i/><span aria-current="step"><b>3</b> Confirm</span></div>
     <h1 ref={heading} tabIndex={-1}><Check/>Plan confirmed</h1>
     <section className="panel result">
@@ -75,7 +76,7 @@ export default function Confirmed({fields,manual=[],back,reset}:{fields:Details;
         <label><input type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/>I want to export this past event.</label>
       </div>}
       <div className="exports">
-        <div className="relative"><button className="primary" disabled={!allowed} aria-expanded={open&&allowed} onClick={()=>{if(safe(Date.now()))setOpen(!open)}}><CalendarPlus/>Add to Calendar<ChevronDown/></button>
+        <div className="relative"><button ref={trigger} className="primary" disabled={!allowed} aria-expanded={open&&allowed} onClick={()=>{if(safe(Date.now()))setOpen(!open)}}><CalendarPlus/>Add to Calendar<ChevronDown/></button>
           {open&&urls&&<div className="panel options">
             <a onClick={e=>{if(!safe(Date.now()))e.preventDefault()}} href={urls.google} target="_blank" rel="noreferrer">Google Calendar <ExternalLink/></a>
             <button onClick={()=>download(Date.now())}>Apple Calendar (.ics) <Download/></button>

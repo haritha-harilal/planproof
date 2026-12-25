@@ -1,10 +1,12 @@
 # PlanProof
 
-Catch a changed plan before you act on it. Compare messages, inspect the sentence behind each change and confirm a corrected calendar entry.
+Catch a changed plan before you act on it. Compare messages, inspect the evidence behind each change and confirm a corrected calendar entry.
 
-## Week one
+[Hosted demo](https://planproof-one.vercel.app/) · [Published release 061a856](https://github.com/haritha-harilal/planproof/commit/061a856)
 
-Samples, pasted messages and text uploads share the same review paths. **Review Manually** keeps processing in the browser. Select messages first, then check the editable suggestions and enter missing details. Changing the selection resets edits. Both paths lead to calendar confirmation. Verify dates, timezone and duration before exporting.
+## Review a plan
+
+Samples, pasted messages and text uploads share the same review paths. **Review Manually** keeps processing in the browser. Choose an event first if the conversation contains recognized groups. Manual review starts with all its messages selected. Check the editable suggestions and enter missing details. Changing the selection resets edits. Both paths lead to calendar confirmation. Verify dates, timezone and duration before exporting.
 
 ## Run locally
 
@@ -32,7 +34,7 @@ A private conditional write reserves one of four requests per UTC minute and 50 
 
 Application code does not save or log chat bodies. Infrastructure may process metadata. Free Gemini submissions can be reviewed by humans. Calendar links include reviewed details in the destination URL. Use a local calendar file if you prefer.
 
-## Planned release flow
+## From input to calendar
 
 1. Paste or type messages, try a fictional sample or upload a text file.
 2. Compare earlier and proposed details. Select a change to see its source. Resolve uncertain details manually.
@@ -40,4 +42,4 @@ Application code does not save or log chat bodies. Infrastructure may process me
 
 See the [architecture](docs/architecture.md), [design states](docs/design.md) and [Codex evidence](docs/evidence.md).
 
-Release work includes publishing the repository with its history after approval, recording the actual Codex contributions and providing a live URL or runnable release with setup instructions.
+Manual sources highlight message lines. AI sources highlight sentences. Decide whether to include unanswered reminders and acknowledge any past start before calendar export. Local changes after the linked release may differ from the hosted demo.

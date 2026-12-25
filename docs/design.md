@@ -5,8 +5,8 @@ Use Option D with a minimal violet palette. Pair amber with a clear label for de
 ## Main flow
 
 - **Input** — Paste, type, load a fictional sample or choose a .txt file.
-- **Review** — Show previous and proposed values together. Selecting a changed field highlights the exact supporting sentence. Require an explicit choice for unresolved details.
-- **Confirmation V3** — Show the reviewed event with its duration. Place the calendar dropdown below the event and provide a copy-summary action.
+- **Review** — Show previous and proposed values together. Selecting a field highlights its source sentence in AI review or the supporting line in manual review. Choose a recognized event first. Manual review preselects all messages and resets edits when the selection changes. Unanswered reminders require an explicit choice.
+- **Confirmation V3** — Show the reviewed event with its duration. The calendar dropdown and Copy summary appear below the event. Export requires acknowledgement when the start is in the past, even if the page was left open across that time.
 
 ## Six approved states
 

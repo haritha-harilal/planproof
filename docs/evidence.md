@@ -96,3 +96,15 @@ Production build, lint, TypeScript, 88 unit and API tests and 32 browser tests p
 Codex (gpt-6.3-astra, recorded High effort) addressed denied and conditional moves, quoted history, ambiguous reversals, reminder retractions, event ownership and cancellation handling. Removing a possible cancellation from the optional sharing copy now routes a successful response back to local review. The original text stays in the browser.
 
 The unchanged fictional challenge set went from 38 to 55 matching observations across 30 scenarios. All 25 manual and 30 verifier expectations matched, including four invalid-evidence controls. The browser-only cancellation case is separate. Local checks passed 106 unit/API tests, 35 Edge tests, lint, TypeScript and production build. The provider was mocked. Event headings, wording and chronology still use English heuristics. These checks do not measure live model accuracy.
+
+## Release record and attribution correction
+
+The hosted login checkpoint above was followed by deployment to [Vercel Hobby](https://planproof-one.vercel.app/) and publication of [061a856](https://github.com/haritha-harilal/planproof/commit/061a856). The release record reports 88 unit/API tests, 32 browser tests and 10 signed-out checks using intercepted analysis. A separate live fictional example produced an unanswered reminder decision. The Monday repeatability test covered one example.
+
+The same 30-case live evaluation initially passed 26 on first attempts and 30 after five retries. The historical rerun passed 28 immediately and 30 after three retries. These are separate from Vitest and later deterministic challenges.
+
+The original 77 sampled contexts covered two sessions. The retrospective audit excluded two later records and one duplicate, leaving 74 configured core turns. Including the tracker brought the count to 75 distinct configured project turns before 24 December 2026 at 23:36 UTC. All recorded gpt-6.3-astra at Low, including 73 completed and two aborted. Two other completed turns lacked settings. The precursor was excluded. These counts cannot identify a model per commit. Earlier unavailable-model notes remain historical. Gemini is the runtime provider and the design image model remains unknown.
+
+## Keyboard follow-up · 25 December 2026
+
+Codex (gpt-6.3-astra, recorded Medium effort) darkened input borders, focused the sharing heading on entry and restored the calendar trigger on Escape. The keyboard suite exercises 320, 640 and 1440 CSS pixels with fictional text.

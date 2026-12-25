@@ -15,6 +15,8 @@ export default function AiReview({draft,setDraft,switchEvent, reset, text, back 
   const [busy,setBusy] = useState(false);
   const [failed,setFailed]=useState(false);
   const [error,setError] = useState("");
+  const heading=useRef<HTMLHeadingElement>(null);
+  useEffect(()=>{heading.current?.focus()},[offline,plans]);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
 
@@ -68,7 +70,7 @@ export default function AiReview({draft,setDraft,switchEvent, reset, text, back 
   }
 
   return <main className="flow glow">
-    <h1 tabIndex={-1}>{plans ? "Review changes" : "Choose what to share"}</h1>
+    <h1 ref={heading} tabIndex={-1}>{plans ? "Review changes" : "Choose what to share"}</h1>
     <section className="panel form">
       {!plans ? <>
         <label>Text to send
