@@ -1,5 +1,6 @@
 import type {Plan} from "./extraction";
-import {eventPattern,suggest} from "./manual";
+import {possibleCancellation,updateWords} from "./updates";
+import {eventName,dayPattern,timePattern,suggest} from "./manual";
 import {speech,cleanExport as clean} from "./reminder";
 
 export const samples=[
@@ -15,26 +16,48 @@ export const messageLines=(text:string)=>Array.from(text.matchAll(/[^\r\n]+/g),m
   start:m.index,end:m.index+m[0].length,quote:m[0],
 })).filter(m=>m.quote.trim()).map((m,i)=>({...m,source:i+1}));
 
-// Strip common chat export prefixes for parsing only. Evidence always uses the original line.
+type Message=ReturnType<typeof messageLines>[number];
 
-export function splitEvents(text:string){
-  const groups=new Map<string,string[]>();
-  let active="", intro:string[]=[];
-  for(const {quote} of messageLines(text)){
-    const body=speech(quote);
-    const name=body.match(eventPattern)?.[0].toLowerCase();
+// Keep offsets in the original input so server validation can check event ownership.
+export function eventGroups(text:string){
+  const groups:{name:string;day?:string;lines:Message[]}[]=[];
+  let active:typeof groups[number]|undefined;
+  let intro:Message[]=[];
+  for(const line of messageLines(text)){
+    const body=speech(line.quote);
+    const name=eventName(body)?.toLowerCase();
     if(name){
-      const type=name.split(" ").at(-1)!;
-      const matching=[...groups.keys()].filter(k=>k.split(" ").at(-1)===type);
-      if(groups.has(name))active=name;
-      else if(name===type && matching.length===1)active=matching[0];
-      else if(!active || /\b(?:at|on|am|pm|monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today)\b|\d/i.test(body)){
-        active=name;groups.set(active,intro);intro=[];
+      const day=body.match(dayPattern)?.[0].toLowerCase();
+      const matches=groups.filter(g=>g.name===name || g.name.endsWith(" "+name));
+      const dated=day && matches.find(g=>g.day===day);
+      const separate=day && timePattern.test(body) && !updateWords.test(body)
+        && !possibleCancellation(body) && !body.includes("?") && matches.every(g=>g.day && g.day!==day);
+      if(dated)active=dated;
+      else if(matches.length && !separate){
+        if(matches.length>1 && possibleCancellation(body)){
+          // Without a distinguishing date the cancellation might apply to either event.
+          for(const group of matches)group.lines.push(line);
+          continue;
+        }
+        if(!active || !matches.includes(active))active=matches.at(-1);
+      }else if(!active || day || timePattern.test(body) || possibleCancellation(body) || /\b(?:at|on|tomorrow|today)\b|\d/i.test(body)){
+        active={name,day,lines:intro};
+        groups.push(active);
+        intro=[];
       }
     }
-    (groups.get(active)??intro).push(quote);
+    (active?.lines??intro).push(line);
   }
-  return groups.size<2?[text]:Array.from(groups.values(),lines=>lines.join("\n"));
+  return groups.map(g=>g.lines);
+}
+
+export function splitEvents(text:string){
+  const groups=eventGroups(text);
+  return groups.length<2?[text]:groups.map(lines=>lines.map(l=>l.quote).join("\n"));
+}
+
+export function cancellationLines(text:string){
+  return messageLines(text).filter(l=>possibleCancellation(speech(l.quote)));
 }
 
 export function localPlan(text:string,excluded:number[]=[]):Plan{
@@ -54,7 +77,7 @@ export function localPlan(text:string,excluded:number[]=[]):Plan{
     row.history.push(fact);
     if(kind==="confirmed")row.current=fact;
   }
-  const stop=lines.find(l=>/\b(cancel(?:led|ed|lation)?|called off|will not take place)\b/i.test(l.quote));
+  const stop=cancellationLines(text)[0];
   if(stop){
     const fact={...stop,field:"Cancellation" as const,value:"Cancelled",kind:"confirmed" as const,answer:undefined};
     plan.push({field:"Cancellation",current:fact,history:[fact],pending:false});

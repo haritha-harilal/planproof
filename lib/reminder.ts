@@ -1,6 +1,9 @@
 export const cleanExport=(line:string)=>line.replace(/^[\u200e\u200f]?(?:\[\d[^\]]{1,54}\]\s*|\d{1,4}[./-]\d{1,2}[./-]\d{1,4},?\s+\d{1,2}:\d\d(?:\s*[ap]m)?\s+-\s+)/i,"");
 export function speech(line:string){
-  return cleanExport(line).replace(/^[^:\n]{1,32}:\s+/,"").trim();
+  const clean=cleanExport(line);
+  // A historical label is context, not a speaker name.
+  if(/^(?:old|earlier|previous|original|prior|stale|outdated) (?:message|update|post|plan|schedule|notice):/i.test(clean))return clean;
+  return clean.replace(/^[^:\n]{1,32}:\s+/,"").trim();
 }
 
 export const negativeTask=/\b(?:no|not|never|don['’]t|won['’]t|isn['’]t|aren['’]t|skip|without|instead|optional|unnecessary|forget|cancelled|canceled)\b/i;
@@ -25,19 +28,25 @@ export function questionTask(question:string){
 }
 
 export function unanswered(question:string,reply:string){
-  if(/^(?:yes|no|nope|nah|ok|okay|sure|yep|yeah|not needed|don.t|skip|please do)\b/i.test(speech(reply)) || negativeTask.test(reply))return;
-  return questionTask(question);
+  const task=questionTask(question);
+  if(!task || /^(?:yes|nope|nah|ok|okay|sure|yep|yeah|please do)\b|^no(?:[.,!]|$)/i.test(speech(reply)) || retractsTask(reply,task))return;
+  return task;
 }
 
 export function answeredTask(question:string,answer:string){
-  if(!/^yes[.!]?$/i.test(speech(answer)))return;
+  if(!/^yes(?:,?\s+please)?[.!]?$/i.test(speech(answer)))return;
   const speaker=(s:string)=>cleanExport(s).match(/^([^:\n]{1,32}):\s+/)?.[1].trim().toLowerCase();
   if(speaker(question)&&speaker(question)===speaker(answer))return;
   return questionTask(question);
 }
 
-export function retractsTask(line:string){
-  // A separate logistics question does not undo the confirmed list.
-  if (/^(?:maybe|perhaps) (?:room|hall|studio|lab) [\w-]+(?: now)?[.?!]?$/i.test(speech(line)))return false;
-  return negativeTask.test(line)||/^(?:but|if|unless|maybe|only|except|actually|just|perhaps)\b/i.test(speech(line));
+// Scope a later negative to this reminder. "No parking" does not retract "Bring ID".
+export function retractsTask(line:string,task:string){
+  const body=speech(line).toLowerCase();
+  if(/^(?:no[.!]?$|not needed\b|no need[.!]?$|(?:but |only )?(?:if|unless|except)\b|(?:skip|forget|without) (?:it|that|them|this)\b)/i.test(body))return true;
+  if(!negativeTask.test(body) && !/^(?:but|only|actually|just|perhaps|maybe)\b/i.test(body))return false;
+  const objects=task.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.filter(x=>!["bring","a","an","the","and","your","our"].includes(x))??[];
+  const words=new Set(body.match(/[\p{L}\p{N}]+/gu));
+  return objects.some(word=>words.has(word)) ||
+    /\b(?:bring (?:it|them|anything|that)|nothing (?:needed|required)|no need to bring|not (?:needed|required)|only if)\b/.test(body);
 }

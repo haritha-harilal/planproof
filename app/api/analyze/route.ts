@@ -117,8 +117,9 @@ export async function POST(request: Request) {
     return reply({plans:verifyModel(text,data)});
   } catch (error) {
     if (stage === "validation" && error instanceof Error &&
-        ["source-index","source-quote","source-value"].includes(error.message)) stage = error.message;
-    const errorText = stage.startsWith("source-") ? "A suggested detail did not match its original sentence. Retry or review manually."
+        ["source-index","source-quote","source-value","source-event"].includes(error.message)) stage = error.message;
+    const errorText = stage==="source-event" ? "Details may belong to different events. Review the original messages locally."
+      : stage.startsWith("source-") ? "A suggested detail did not match its original sentence. Retry or review manually."
       : stage==="transport" ? "Could not reach Gemini. Check your connection or review manually."
       : stage.startsWith("provider-") ? "Gemini declined this request. Check the server configuration or review manually."
       : "Gemini did not return a complete, verifiable plan. Retry or review manually.";

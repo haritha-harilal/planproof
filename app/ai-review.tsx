@@ -1,6 +1,6 @@
 import ManualReview from "./manual-review";
 import EventChooser from "./event-chooser";
-import {localPlan} from "../lib/events";
+import {cancellationLines,localPlan} from "../lib/events";
 import Review from "./review";
 import { useEffect, useRef, useState } from "react";
 import type { Plan } from "../lib/extraction";
@@ -37,8 +37,13 @@ export default function AiReview({draft,setDraft,switchEvent, reset, text, back 
       if (!response.ok) {setFailed(true);setError(result.error || "Analysis unavailable.");}
       else {
         const verified:Plan[]=result.plans;
-        const cancellation=localPlan(draft).find(row=>row.field==="Cancellation");
-        if(cancellation && !verified.some(plan=>plan.some(row=>row.field==="Cancellation"))){
+        // Compare locally. Never put excluded text into a retry or an export.
+        const stops=new Set(cancellationLines(draft).map(line=>line.quote.trim()));
+        const removedStop=text!==draft && cancellationLines(text).some(line=>!stops.has(line.quote.trim()));
+        if(removedStop){
+          setFailed(true);
+          setError("The original messages mention a possible cancellation. Review them locally before confirming. Only your edited copy was sent.");
+        }else if(stops.size && !verified.some(plan=>plan.some(row=>row.field==="Cancellation"))){
           setFailed(true);
           setError("Possible cancellation in the messages. Review locally before proceeding.");
         }else{

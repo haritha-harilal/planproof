@@ -90,3 +90,9 @@ During development, the fictional Tuesday workshop passed both manual review and
 Codex (model unavailable) added the seven editable sample scenarios and event selection for recognized message groups and provider results. Manual review now runs in the browser using the same source-linked review layout. Unanswered requirements need an explicit decision. Editing the schedule resets past-event acknowledgement, and an export menu closes when the start time passes. Original and edited messages remain available locally after failed requests. A possible cancellation omitted by the provider requires local review.
 
 Production build, lint, TypeScript, 88 unit and API tests and 32 browser tests passed. Synthetic browser coverage includes desktop and mobile, both reminder decisions and exports, file uploads, switching events, local recovery and a simulated clock. Local grouping uses event vocabulary and message order. Ambiguous chat boundaries still need human review.
+
+## Semantic and consent regression review · 25 December 2026
+
+Codex (gpt-6.3-astra, recorded High effort) addressed denied and conditional moves, quoted history, ambiguous reversals, reminder retractions, event ownership and cancellation handling. Removing a possible cancellation from the optional sharing copy now routes a successful response back to local review. The original text stays in the browser.
+
+The unchanged fictional challenge set went from 38 to 55 matching observations across 30 scenarios. All 25 manual and 30 verifier expectations matched, including four invalid-evidence controls. The browser-only cancellation case is separate. Local checks passed 106 unit/API tests, 35 Edge tests, lint, TypeScript and production build. The provider was mocked. Event headings, wording and chronology still use English heuristics. These checks do not measure live model accuracy.

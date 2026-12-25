@@ -130,7 +130,8 @@ test("a page left open blocks export as soon as the event begins",async({page:p}
   await expect(p.getByRole("main").getByRole("alert")).toContainText("past");
 });
 test("Gemini event chooser isolates messages without resubmission",async({page:p})=>{
-  const text="Maya: Demo Friday 4 PM.\nLeo: Brunch Sunday 2 PM.";
+  // Explicit day/time headings now split locally, before the consent step.
+  const text="Maya: Demo after the break.\nLeo: Brunch after the keynote.";
   const plans=verifyModel(text,{events:["Demo","Brunch"].map((value,i)=>({claims:[{field:"Event",value,source:i+1,kind:"confirmed"}]}))});
   let calls=0;
   await p.route("**/api/analyze",route=>{calls++;return route.fulfill({json:{plans}})});
@@ -145,4 +146,54 @@ test("Gemini event chooser isolates messages without resubmission",async({page:p
   await button(p,"Review selected event").click();
   await expect(p.locator(".rv-chat")).not.toContainText("Demo");
   expect(calls).toBe(1);
+});
+
+test("recognizes unfamiliar scheduled headings before sharing a single event",async({page:p})=>{
+  await input(p,390);
+  await p.locator("#chat").fill("Maya: Demo Friday 4 PM.\nLeo: Brunch Sunday 2 PM.");
+  await button(p,"Analyze Plan").click();
+  await expect(p.getByRole("radio")).toHaveCount(2);
+  await button(p,"Review selected event").click();
+  await expect(p.getByLabel("Text to send")).toHaveValue("Maya: Demo Friday 4 PM.");
+  await button(p,"Switch event").click();
+  await p.getByRole("radio").last().check();
+  await button(p,"Review selected event").click();
+  await expect(p.getByLabel("Text to send")).toHaveValue("Leo: Brunch Sunday 2 PM.");
+});
+
+test("an edited successful response cannot hide a local cancellation",async({page:p})=>{
+  const edited="Maya: Workshop Friday at 4 PM in Room 204.";
+  const original=edited+"\nJo: Workshop cancelled.";
+  const requests:unknown[]=[];
+  await p.route("**/api/analyze",route=>{
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({json:{plans:[localPlan(edited)]}});
+  });
+  await input(p,390);
+  await p.locator("#chat").fill(original);
+  await button(p,"Analyze Plan").click();
+  await p.getByLabel("Text to send").fill(edited);
+  await consent(p);
+  await expect(p.getByText(/original messages mention a possible cancellation/i)).toBeVisible();
+  await expect(button(p,"Confirm plan")).toHaveCount(0);
+  await expect(button(p,"Review edited text locally")).toHaveCount(0);
+  await button(p,"Review original messages locally").click();
+  await expect(p.getByText(/Cancellation detected/)).toBeVisible();
+  await expect(button(p,"Confirm plan")).toHaveCount(0);
+  await expect(button(p,"Add to Calendar")).toHaveCount(0);
+  expect(requests).toEqual([{text:edited,consent:true,adultDemo:true}]);
+});
+
+test("denials and stale text do not enter the calendar",async({page:p})=>{
+  await input(p,1440);
+  await p.locator("#chat").fill(["Maya: Workshop Friday at 4 PM in Room 204.","Moved to 5 PM.",
+    "Earlier message said we moved to 4 PM.","We have not moved to Room 302.","Workshop is not cancelled."].join("\n"));
+  await button(p,"Review Manually").click();
+  await button(p,"Confirm plan").click();
+  await expect(p.getByLabel("Start time")).toHaveValue("17:00");
+  await button(p,"Add to Calendar").click();
+  for(const provider of ["Google Calendar","Outlook Calendar"]){
+    const href=await p.getByText(provider).getAttribute("href");
+    expect(new URL(href!).searchParams.get("location")).toBe("Room 204");
+  }
 });
